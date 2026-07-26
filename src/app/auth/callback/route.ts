@@ -26,11 +26,15 @@ export async function GET(request: Request) {
     : '/dashboard';
 
   if (oauthError) {
-    // The usual cause is the student closing Google's consent screen.
-    const message =
-      oauthError === 'access_denied'
-        ? 'Sign-in was cancelled.'
-        : errorDescription ?? 'Google sign-in failed.';
+    // Backing out of Google's consent screen is a decision, not a failure.
+    // Sending them home rather than back to the sign-in page with a red box
+    // avoids treating "I changed my mind" as something that went wrong.
+    if (oauthError === 'access_denied') {
+      return NextResponse.redirect(`${origin}/`);
+    }
+
+    // Anything else genuinely failed and the user needs to know why.
+    const message = errorDescription ?? 'Google sign-in failed.';
     return NextResponse.redirect(`${origin}/login?error=${encodeURIComponent(message)}`);
   }
 

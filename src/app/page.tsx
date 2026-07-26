@@ -155,7 +155,9 @@ export default async function LandingPage() {
       <section className="border-t border-line bg-gray-50/60">
         <div className="mx-auto max-w-3xl px-5 py-16">
           <h2 className="text-2xl font-semibold">Questions</h2>
-          <dl className="mt-8 space-y-7">
+          {/* Plain div, not <dl>: <details> is not valid dl content. The
+              per-item bottom border supplies the separation. */}
+          <div className="mt-8 border-t border-line">
             {[
               {
                 q: 'Which email gets the Drive access?',
@@ -182,12 +184,29 @@ export default async function LandingPage() {
                 a: 'Subscribe to the bundle, then cancel the single specialty from your dashboard. We do not prorate yet, so cancel the old plan to avoid paying for both.',
               },
             ].map((item) => (
-              <div key={item.q}>
-                <dt className="font-medium">{item.q}</dt>
-                <dd className="mt-1.5 text-sm leading-relaxed text-muted">{item.a}</dd>
-              </div>
+              /*
+                Native <details> rather than React state: this is a Server
+                Component, the disclosure works before hydration, and browsers
+                give keyboard support and screen-reader semantics for free.
+              */
+              <details key={item.q} className="group border-b border-line py-4">
+                <summary
+                  className="flex cursor-pointer list-none items-center justify-between gap-4
+                             font-medium marker:content-none [&::-webkit-details-marker]:hidden"
+                >
+                  {item.q}
+                  <span
+                    aria-hidden
+                    className="shrink-0 text-xl leading-none text-muted transition-transform
+                               duration-200 group-open:rotate-45"
+                  >
+                    +
+                  </span>
+                </summary>
+                <p className="mt-3 pr-8 text-sm leading-relaxed text-muted">{item.a}</p>
+              </details>
             ))}
-          </dl>
+          </div>
         </div>
       </section>
 

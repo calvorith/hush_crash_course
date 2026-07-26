@@ -41,10 +41,35 @@ export const env = {
   get adminEmail() {
     return process.env.ADMIN_EMAIL ?? '';
   },
+  /**
+   * Public base URL, used for Paystack callbacks and links in emails.
+   *
+   * Guards against the commonest deploy mistake: copying `.env.local` into
+   * Vercel with NEXT_PUBLIC_SITE_URL still set to localhost. Left unchecked
+   * that sends paying students to a dead address after checkout and puts
+   * unreachable links in every email, so a localhost value is ignored whenever
+   * we can see we are running on Vercel.
+   *
+   * Prefer deriving the origin from the incoming request where one is
+   * available — see the logout and checkout routes.
+   */
   get siteUrl() {
-    const explicit = process.env.NEXT_PUBLIC_SITE_URL;
-    if (explicit) return explicit.replace(/\/$/, '');
-    if (process.env.VERCEL_URL) return `https://${process.env.VERCEL_URL}`;
+    const explicit = process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, '');
+    const onVercel = !!process.env.VERCEL_URL;
+    const looksLocal = !!explicit && /^https?:\/\/(localhost|127\.0\.0\.1)/i.test(explicit);
+
+    if (explicit && !(onVercel && looksLocal)) return explicit;
+
+    if (onVercel) {
+      if (looksLocal) {
+        console.warn(
+          '[env] NEXT_PUBLIC_SITE_URL is set to localhost on a Vercel deployment; ' +
+            'falling back to VERCEL_URL. Set it to your real domain.',
+        );
+      }
+      return `https://${process.env.VERCEL_URL}`;
+    }
+
     return 'http://localhost:3000';
   },
 };

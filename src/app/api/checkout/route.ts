@@ -3,7 +3,6 @@ import { z } from 'zod';
 import { requireUserApi } from '@/lib/auth/api';
 import { supabaseAdmin } from '@/lib/supabase/admin';
 import { initializeTransaction, nairaToKobo } from '@/lib/paystack/client';
-import { env } from '@/lib/env';
 import type { Product, Subscription } from '@/lib/db/types';
 
 export const runtime = 'nodejs';
@@ -78,7 +77,10 @@ export async function POST(request: Request) {
     email: user.email!,
     amountKobo: nairaToKobo(product.price_ngn),
     planCode: product.paystack_plan_code,
-    callbackUrl: `${env.siteUrl}/dashboard?checkout=complete`,
+    // Derived from the request, so a student always returns to the origin they
+    // paid from — production, a preview deployment, or localhost — regardless
+    // of how NEXT_PUBLIC_SITE_URL is configured.
+    callbackUrl: new URL('/dashboard?checkout=complete', request.url).toString(),
     metadata: {
       user_id: user.id,
       product_id: product.id,
