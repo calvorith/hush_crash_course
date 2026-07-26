@@ -12,6 +12,8 @@ export interface ReconcileReport {
   revoked: number;
   orphanPermissionsRemoved: number;
   foldersVerified: number;
+  /** Files whose download/print/copy restriction was re-applied this run. */
+  filesLocked: number;
   lockdownIssues: string[];
   errors: string[];
   durationMs: number;

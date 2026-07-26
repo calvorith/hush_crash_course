@@ -117,7 +117,7 @@ for (const folderId of folderIds) {
     const res = await drive.files.get({
       fileId: folderId,
       supportsAllDrives: true,
-      fields: 'id, name, mimeType, capabilities(canShare), copyRequiresWriterPermission',
+      fields: 'id, name, mimeType, capabilities(canShare)',
     });
     file = res.data;
   } catch (error) {
@@ -150,16 +150,86 @@ for (const folderId of folderIds) {
     continue;
   }
 
-  if (!file.copyRequiresWriterPermission) {
-    warnings += 1;
-    warn(label);
-    dim('Shareable, but download/print/copy is still ENABLED for viewers.');
-    dim('Share dialog -> gear -> untick "Viewers and commenters can see the option to');
-    dim('download, print, and copy". (The nightly job also tries to fix this.)');
+  // copyRequiresWriterPermission is a PER-FILE setting. Drive's share dialog
+  // does not offer the download/print/copy toggle on folders at all, and the
+  // field reads false on every folder regardless of how its contents are set.
+  // So check the files inside, not the folder.
+  const { checked, unlocked, error } = await scanFolderFiles(folderId);
+
+  if (error) {
+    failures += 1;
+    bad(label);
+    dim(`Could not list contents: ${error}`);
     continue;
   }
 
-  ok(label);
+  if (checked === 0) {
+    warnings += 1;
+    warn(label);
+    dim('Shareable, but empty — no files to serve subscribers yet.');
+    continue;
+  }
+
+  if (unlocked.length > 0) {
+    warnings += 1;
+    warn(`${label}  ${DIM}(${checked} files)${RESET}`);
+    dim(`${unlocked.length} file(s) still allow download/print/copy:`);
+    for (const n of unlocked.slice(0, 5)) dim(`  - ${n}`);
+    if (unlocked.length > 5) dim(`  …and ${unlocked.length - 5} more`);
+    dim('Select the files in Drive -> right-click -> Share -> gear -> untick');
+    dim('"Viewers and commenters can see the option to download, print, and copy".');
+    continue;
+  }
+
+  ok(`${label}  ${DIM}(${checked} files, all locked)${RESET}`);
+}
+
+/**
+ * Walk a folder tree and report which files still allow download/print/copy.
+ * Read-only — this script never modifies Drive.
+ */
+async function scanFolderFiles(rootId) {
+  const unlocked = [];
+  const seen = new Set();
+  let checked = 0;
+  const queue = [rootId];
+
+  try {
+    while (queue.length > 0 && checked < 2000) {
+      const parent = queue.shift();
+      let pageToken;
+
+      do {
+        const res = await drive.files.list({
+          q: `'${parent}' in parents and trashed = false`,
+          supportsAllDrives: true,
+          includeItemsFromAllDrives: true,
+          pageSize: 200,
+          pageToken,
+          fields: 'nextPageToken, files(id, name, mimeType, copyRequiresWriterPermission)',
+        });
+
+        for (const f of res.data.files ?? []) {
+          if (!f.id || seen.has(f.id)) continue;
+          seen.add(f.id);
+
+          if (f.mimeType === 'application/vnd.google-apps.folder') {
+            queue.push(f.id);
+            continue;
+          }
+
+          checked += 1;
+          if (!f.copyRequiresWriterPermission) unlocked.push(f.name ?? f.id);
+        }
+
+        pageToken = res.data.nextPageToken ?? undefined;
+      } while (pageToken);
+    }
+  } catch (error) {
+    return { checked, unlocked, error: error?.message ?? String(error) };
+  }
+
+  return { checked, unlocked, error: null };
 }
 
 // ---------------------------------------------------------------------------
@@ -170,8 +240,8 @@ if (failures > 0) {
 }
 if (warnings > 0) {
   warn(
-    `Sharing works, but ${warnings} folder(s) still allow download/print/copy. ` +
-      'Subscribers could keep the material after cancelling.\n',
+    `Sharing works, but ${warnings} folder(s) need attention above — ` +
+      'files that allow download/print/copy can be kept after cancelling.\n',
   );
   process.exit(0);
 }

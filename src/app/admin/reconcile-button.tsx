@@ -49,7 +49,7 @@ export function ReconcileButton() {
               Checked {report.usersChecked} user(s) and {report.foldersVerified} folder(s) in{' '}
               {(report.durationMs / 1000).toFixed(1)}s — {report.granted} granted,{' '}
               {report.revoked} revoked, {report.orphanPermissionsRemoved} orphan permission(s)
-              removed.
+              removed, {report.filesLocked} file(s) re-locked.
             </p>
             {report.lockdownIssues.length > 0 && (
               <ul className="mt-2 list-disc space-y-0.5 pl-5">

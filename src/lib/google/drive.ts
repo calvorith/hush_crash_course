@@ -226,17 +226,36 @@ export async function getFolderInfo(folderId: string): Promise<FolderInfo> {
   };
 }
 
+/** Safety valve so one enormous folder cannot stall a nightly reconcile. */
+const MAX_FILES_PER_LOCKDOWN_SCAN = 2000;
+
 /**
- * Verify a folder is locked down (download/print/copy disabled for readers).
+ * Verify the files inside a folder have download/print/copy disabled.
  *
- * The owner sets this once by hand; the daily job re-checks it and reports
- * drift rather than silently trusting it. We attempt a repair, which succeeds
- * only where the service account has enough authority.
+ * `copyRequiresWriterPermission` is a **per-file** setting. Drive's share
+ * dialog does not offer the download/print/copy toggle on a folder at all, and
+ * the field reads `false` on every folder regardless of how its contents are
+ * configured. An earlier version of this function read the flag off the folder
+ * itself, which meant it reported a permanent false failure and tried to
+ * "repair" a field that governs nothing.
+ *
+ * So: walk the tree and check the actual files. Unlocked ones are re-locked
+ * where the service account has the authority, and reported where it does not.
  */
 export async function verifyFolderLockdown(
   folderId: string,
-): Promise<{ ok: boolean; repaired: boolean; detail: string; name: string | null }> {
+  options: { repair?: boolean; seen?: Set<string> } = {},
+): Promise<{
+  ok: boolean;
+  repaired: number;
+  filesChecked: number;
+  unlocked: string[];
+  detail: string;
+  name: string | null;
+}> {
   const drive = driveClient();
+  const repair = options.repair ?? true;
+  const seen = options.seen ?? new Set<string>();
 
   let info: FolderInfo;
   try {
@@ -244,43 +263,99 @@ export async function verifyFolderLockdown(
   } catch (error) {
     return {
       ok: false,
-      repaired: false,
+      repaired: 0,
+      filesChecked: 0,
+      unlocked: [],
       detail: `unreadable: ${errorMessage(error)}`,
       name: null,
     };
   }
 
-  if (info.copyRequiresWriterPermission) {
+  const unlocked: string[] = [];
+  let filesChecked = 0;
+  let repaired = 0;
+
+  // Breadth-first through the folder tree. `seen` is shared across a reconcile
+  // run so nested products (MB4/ and MB4/Internal Medicine/) don't re-walk the
+  // same files twice.
+  const queue = [folderId];
+
+  try {
+    while (queue.length > 0 && filesChecked < MAX_FILES_PER_LOCKDOWN_SCAN) {
+      const parent = queue.shift()!;
+      let pageToken: string | undefined;
+
+      do {
+        const res = await drive.files.list({
+          q: `'${parent}' in parents and trashed = false`,
+          ...SHARED_DRIVE_PARAMS,
+          includeItemsFromAllDrives: true,
+          pageSize: 200,
+          pageToken,
+          fields: 'nextPageToken, files(id, name, mimeType, copyRequiresWriterPermission)',
+        });
+
+        for (const file of res.data.files ?? []) {
+          if (!file.id || seen.has(file.id)) continue;
+          seen.add(file.id);
+
+          if (file.mimeType === 'application/vnd.google-apps.folder') {
+            queue.push(file.id);
+            continue;
+          }
+
+          filesChecked += 1;
+          if (file.copyRequiresWriterPermission) continue;
+
+          unlocked.push(file.name ?? file.id);
+
+          if (repair) {
+            try {
+              await drive.files.update({
+                fileId: file.id,
+                ...SHARED_DRIVE_PARAMS,
+                requestBody: { copyRequiresWriterPermission: true },
+              });
+              repaired += 1;
+              unlocked.pop();
+            } catch {
+              // Left in `unlocked` so it is reported.
+            }
+          }
+        }
+
+        pageToken = res.data.nextPageToken ?? undefined;
+      } while (pageToken);
+    }
+  } catch (error) {
     return {
-      ok: true,
-      repaired: false,
-      detail: `"${info.name}" is locked down`,
+      ok: false,
+      repaired,
+      filesChecked,
+      unlocked,
+      detail: `"${info.name}" scan failed: ${errorMessage(error)}`,
       name: info.name,
     };
   }
 
-  try {
-    await drive.files.update({
-      fileId: folderId,
-      ...SHARED_DRIVE_PARAMS,
-      requestBody: { copyRequiresWriterPermission: true },
-    });
-    return {
-      ok: true,
-      repaired: true,
-      detail: `"${info.name}" copy/print/download re-disabled`,
-      name: info.name,
-    };
-  } catch (error) {
-    return {
-      ok: false,
-      repaired: false,
-      detail:
-        `"${info.name}" allows copy/print/download and could not be repaired ` +
-        `(${errorMessage(error)}). Fix it manually in Drive.`,
-      name: info.name,
-    };
+  const ok = unlocked.length === 0;
+  const parts = [`"${info.name}": ${filesChecked} file(s) checked`];
+  if (repaired > 0) parts.push(`${repaired} re-locked`);
+  if (unlocked.length > 0) {
+    parts.push(
+      `${unlocked.length} still allow copy/print/download ` +
+        `(${unlocked.slice(0, 5).join(', ')}${unlocked.length > 5 ? '…' : ''})`,
+    );
   }
+
+  return {
+    ok,
+    repaired,
+    filesChecked,
+    unlocked,
+    detail: parts.join(' — '),
+    name: info.name,
+  };
 }
 
 export { folderUrl } from '@/lib/format';

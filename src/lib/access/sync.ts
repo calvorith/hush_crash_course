@@ -401,6 +401,7 @@ export async function reconcileAllAccess(
     revoked: 0,
     orphanPermissionsRemoved: 0,
     foldersVerified: 0,
+    filesLocked: 0,
     lockdownIssues: [],
     errors: [],
     durationMs: 0,
@@ -458,6 +459,8 @@ export async function reconcileAllAccess(
 
   const logs: SyncLogEntry[] = [];
   const serviceAccountEmail = await serviceAccountEmailSafe();
+  /** Files already inspected this run — see the note at the call site. */
+  const lockdownSeen = new Set<string>();
 
   for (const folderId of allFolders) {
     try {
@@ -491,8 +494,12 @@ export async function reconcileAllAccess(
           'orphan Drive permission with no matching active grant'));
       }
 
-      const lockdown = await verifyFolderLockdown(folderId);
+      // `lockdownSeen` is shared across the whole run: nested products mean
+      // MB4/ and MB4/Internal Medicine/ overlap, and without it every file in
+      // a subfolder would be scanned once per ancestor product.
+      const lockdown = await verifyFolderLockdown(folderId, { seen: lockdownSeen });
       report.foldersVerified += 1;
+      report.filesLocked += lockdown.repaired;
 
       // Backfill display names for grants created before folder_name existed,
       // or whose name lookup failed at grant time. Free — the lockdown check
@@ -505,8 +512,8 @@ export async function reconcileAllAccess(
           .is('folder_name', null);
       }
 
-      if (!lockdown.ok) report.lockdownIssues.push(`${folderId}: ${lockdown.detail}`);
-      if (!lockdown.ok || lockdown.repaired) {
+      if (!lockdown.ok) report.lockdownIssues.push(lockdown.detail);
+      if (!lockdown.ok || lockdown.repaired > 0) {
         logs.push(logRow(runId, trigger, 'verify', null, folderId, null, lockdown.ok,
           lockdown.detail));
       }
@@ -522,6 +529,7 @@ export async function reconcileAllAccess(
   logs.push(logRow(runId, trigger, report.errors.length ? 'error' : 'verify', null, null, null,
     report.errors.length === 0,
     `reconcile finished: ${report.usersChecked} users, +${report.granted} granted, ` +
+      `${report.filesLocked} file(s) re-locked, ` +
       `-${report.revoked} revoked, ${report.orphanPermissionsRemoved} orphans removed, ` +
       `${report.foldersVerified} folders verified, ${report.errors.length} errors ` +
       `(${report.durationMs}ms)`));
