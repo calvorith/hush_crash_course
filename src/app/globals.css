@@ -1,0 +1,54 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    @apply bg-white text-ink antialiased;
+  }
+  h1, h2, h3 {
+    @apply tracking-tight;
+  }
+}
+
+@layer components {
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-sm font-medium
+           transition-colors disabled:cursor-not-allowed disabled:opacity-55;
+  }
+  .btn-primary {
+    @apply btn bg-brand text-white hover:bg-brand-dark;
+  }
+  /*
+    The featured (bundle) call to action. Same hue as .btn-primary so nothing
+    reads as disabled, but taller, heavier and lifted off the card — the
+    hierarchy comes from weight and elevation rather than from draining the
+    colour out of every other button.
+  */
+  .btn-feature {
+    @apply btn bg-brand py-3 text-[15px] font-semibold text-white shadow-lg
+           shadow-brand/30 hover:bg-brand-dark hover:shadow-brand/40;
+  }
+  .btn-secondary {
+    @apply btn border border-line bg-white text-ink hover:bg-gray-50;
+  }
+  .btn-danger {
+    @apply btn border border-red-200 bg-white text-red-700 hover:bg-red-50;
+  }
+  .input {
+    @apply w-full rounded-lg border border-line px-3 py-2.5 text-sm outline-none
+           focus:border-brand focus:ring-2 focus:ring-brand/15;
+  }
+  .label {
+    @apply mb-1.5 block text-sm font-medium text-ink;
+  }
+  .card {
+    @apply rounded-xl border border-line bg-white;
+  }
+  .badge {
+    @apply inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium;
+  }
+}

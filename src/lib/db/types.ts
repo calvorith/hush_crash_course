@@ -1,0 +1,92 @@
+export type ProductType = 'bundle' | 'solo';
+export type SubscriptionStatus = 'active' | 'past_due' | 'cancelled' | 'expired';
+export type GrantSource = 'subscription' | 'admin';
+
+export interface Profile {
+  id: string;
+  full_name: string | null;
+  google_email: string | null;
+  is_admin: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface Product {
+  id: string;
+  name: string;
+  slug: string;
+  description: string | null;
+  type: ProductType;
+  price_ngn: number;
+  paystack_plan_code: string | null;
+  drive_folder_ids: string[];
+  /**
+   * Curriculum preview shown on the landing page. Free-form marketing copy —
+   * deliberately NOT positionally tied to `drive_folder_ids`.
+   */
+  contents: string[];
+  /** Solo products this bundle supersedes; drives the checkout upgrade warning. */
+  covers_product_ids: string[];
+  active: boolean;
+  sort_order: number;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface Subscription {
+  id: string;
+  user_id: string;
+  product_id: string;
+  paystack_subscription_code: string | null;
+  paystack_customer_code: string | null;
+  paystack_email_token: string | null;
+  status: SubscriptionStatus;
+  current_period_end: string | null;
+  past_due_since: string | null;
+  cancelled_at: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface AccessGrant {
+  id: string;
+  user_id: string;
+  folder_id: string;
+  google_email: string;
+  drive_permission_id: string | null;
+  /** Drive folder name captured at grant time; labels links without an API call. */
+  folder_name: string | null;
+  source: GrantSource;
+  subscription_id: string | null;
+  note: string | null;
+  granted_at: string;
+  revoked_at: string | null;
+}
+
+export interface WebhookEvent {
+  id: string;
+  event_key: string;
+  event_type: string;
+  payload: unknown;
+  processed_at: string | null;
+  error: string | null;
+  received_at: string;
+}
+
+export interface SyncLog {
+  id: string;
+  run_id: string | null;
+  trigger: string;
+  action: string;
+  user_id: string | null;
+  folder_id: string | null;
+  google_email: string | null;
+  ok: boolean;
+  detail: string | null;
+  created_at: string;
+}
+
+/** A subscription joined with its product — the shape the dashboard renders. */
+export interface SubscriptionWithProduct extends Subscription {
+  product: Pick<Product, 'id' | 'name' | 'slug' | 'type' | 'price_ngn' | 'drive_folder_ids' | 'contents'>;
+}
