@@ -289,7 +289,7 @@ export async function syncUserAccess(params: {
         // writer already recorded this grant, so the end state is correct.
         if (error.code === '23505') {
           logs.push(logRow(runId, params.trigger, 'noop', params.userId, folderId, targetEmail, true,
-            'grant already recorded by a concurrent run'));
+            'already granted by the paired webhook — nothing to do'));
           continue;
         }
         throw new Error(error.message);

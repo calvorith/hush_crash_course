@@ -381,9 +381,13 @@ async function upsertSubscription(params: {
     ...(params.clearPastDue ? { past_due_since: null, cancelled_at: null } : {}),
   };
 
-  if (existing) {
-    // Don't null out a Paystack code we already hold just because this
-    // particular event didn't carry one.
+  /**
+   * Update payload that won't erase a Paystack code we already hold just
+   * because this particular event didn't carry one. `past_due_since` and
+   * `cancelled_at` are the deliberate exceptions — clearing those is the point
+   * of a successful charge.
+   */
+  function nonNullUpdate(): Record<string, unknown> {
     const update: Record<string, unknown> = Object.fromEntries(
       Object.entries(payload).filter(([, value]) => value !== null),
     );
@@ -391,11 +395,55 @@ async function upsertSubscription(params: {
       update.past_due_since = null;
       update.cancelled_at = null;
     }
-    const { error } = await db.from('subscriptions').update(update).eq('id', existing.id);
+    return update;
+  }
+
+  if (existing) {
+    const { error } = await db
+      .from('subscriptions')
+      .update(nonNullUpdate())
+      .eq('id', existing.id);
     if (error) throw new Error(`subscription update failed: ${error.message}`);
-  } else {
-    const { error } = await db.from('subscriptions').insert(payload);
-    if (error) throw new Error(`subscription insert failed: ${error.message}`);
+    return;
+  }
+
+  const { error } = await db.from('subscriptions').insert(payload);
+  if (!error) return;
+
+  // Lost a race with the paired webhook.
+  //
+  // Paystack fires subscription.create and charge.success within milliseconds
+  // of each other, and both land here. If they both read before either wrote,
+  // the second insert trips `subscriptions_one_live_per_product`. The other
+  // event has already created the row, so this is a success, not a failure —
+  // fold into an update rather than throwing, which would otherwise record a
+  // red error on a checkout that worked perfectly.
+  if (error.code !== '23505') {
+    throw new Error(`subscription insert failed: ${error.message}`);
+  }
+
+  const { data: winner } = await db
+    .from('subscriptions')
+    .select('id')
+    .eq('user_id', params.userId)
+    .eq('product_id', params.productId)
+    .in('status', ['active', 'past_due'])
+    .maybeSingle<{ id: string }>();
+
+  if (!winner) {
+    throw new Error(
+      'subscription insert conflicted but no live row was found — ' +
+        'the unique index and this query disagree',
+    );
+  }
+
+  const { error: mergeError } = await db
+    .from('subscriptions')
+    .update(nonNullUpdate())
+    .eq('id', winner.id);
+
+  if (mergeError) {
+    throw new Error(`subscription merge after race failed: ${mergeError.message}`);
   }
 }
 
