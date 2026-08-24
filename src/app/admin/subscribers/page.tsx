@@ -1,7 +1,13 @@
 import { supabaseAdmin } from '@/lib/supabase/admin';
-import { StatusBadge, formatDate } from '@/components/ui';
+import { StatusBadge, formatDate, formatDateTime } from '@/components/ui';
 import { ManualAccessControls } from './manual-access-controls';
-import type { AccessGrant, Product, Profile, SubscriptionWithProduct } from '@/lib/db/types';
+import type {
+  AccessGrant,
+  Product,
+  Profile,
+  SubscriptionWithProduct,
+  TermsAcceptance,
+} from '@/lib/db/types';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Subscribers — Admin' };
@@ -38,6 +44,21 @@ export default async function AdminSubscribersPage() {
     grantsByUser.set(grant.user_id, list);
   }
 
+  // Permanent acceptance history, newest first. Read separately from the
+  // profile columns: those show only the current version, while enforcement
+  // needs the record of whatever version was in force at the time.
+  const { data: acceptances } = await db
+    .from('terms_acceptances')
+    .select('*')
+    .order('accepted_at', { ascending: false });
+
+  const acceptancesByUser = new Map<string, TermsAcceptance[]>();
+  for (const row of (acceptances ?? []) as TermsAcceptance[]) {
+    const list = acceptancesByUser.get(row.user_id) ?? [];
+    list.push(row);
+    acceptancesByUser.set(row.user_id, list);
+  }
+
   const allProfiles = (profiles ?? []) as Profile[];
 
   return (
@@ -58,6 +79,7 @@ export default async function AdminSubscribersPage() {
             (s) => s.status === 'active' || s.status === 'past_due',
           );
           const adminGrants = userGrants.filter((g) => g.source === 'admin');
+          const userAcceptances = acceptancesByUser.get(profile.id) ?? [];
 
           return (
             <div key={profile.id} className="card p-4 sm:p-5">
@@ -105,6 +127,34 @@ export default async function AdminSubscribersPage() {
                   ))}
                 </div>
               )}
+
+              {/* Every version this person accepted, not just the current one.
+                  Enforcing a breach means proving what was in force at the
+                  time, so the full history is what matters here. */}
+              <details className="mt-4 border-t border-line pt-4">
+                <summary className="cursor-pointer text-xs font-medium uppercase tracking-wide text-muted">
+                  Terms accepted ({userAcceptances.length})
+                </summary>
+
+                {userAcceptances.length === 0 ? (
+                  <p className="mt-2 text-sm text-amber-700">
+                    No acceptance on record — this account has not agreed to any version.
+                  </p>
+                ) : (
+                  <ul className="mt-2 space-y-1.5 text-sm">
+                    {userAcceptances.map((row) => (
+                      <li key={row.id} className="text-muted">
+                        <span className="font-medium text-ink">v{row.version}</span>{' '}
+                        {formatDateTime(row.accepted_at)}
+                        {row.ip_address && <> · IP {row.ip_address}</>}
+                        {row.user_agent && (
+                          <span className="block truncate text-xs">{row.user_agent}</span>
+                        )}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </details>
 
               {adminGrants.length > 0 && (
                 <div className="mt-4 border-t border-line pt-4">

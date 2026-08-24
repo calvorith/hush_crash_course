@@ -105,6 +105,16 @@ create table if not exists public.profiles (
 comment on column public.profiles.google_email is
   'Google account that receives Drive viewer permissions. Populated from the OAuth identity by handle_new_user(), never from user input.';
 
+-- Terms-of-use acceptance. Recorded against a version so updated terms
+-- re-prompt rather than silently inheriting an older agreement. The IP and
+-- user agent are captured because the evidentiary value of this record — proof
+-- that a specific person agreed to specific wording at a specific time — is the
+-- whole reason it exists.
+alter table public.profiles add column if not exists terms_accepted_at timestamptz;
+alter table public.profiles add column if not exists terms_version     text;
+alter table public.profiles add column if not exists terms_accepted_ip text;
+alter table public.profiles add column if not exists terms_user_agent  text;
+
 -- One Google account per profile. Implied by OAuth (auth.users.email is
 -- unique), but the admin override can point google_email somewhere else, and
 -- two profiles sharing one Google account would fight over the same Drive
@@ -112,6 +122,56 @@ comment on column public.profiles.google_email is
 create unique index if not exists profiles_google_email_unique
   on public.profiles (google_email)
   where google_email is not null;
+
+-- -----------------------------------------------------------------------------
+-- terms_acceptances — the permanent, append-only record
+--
+-- The columns on `profiles` answer "which version are they on now?" and are
+-- overwritten on each acceptance. This table answers "what did they agree to,
+-- and when?" and is never updated or deleted.
+--
+-- That distinction is the whole point. If someone accepts v1 in September and
+-- v2 in November, and a breach happens in October, the evidence that matters is
+-- their acceptance of v1 — the terms actually in force at the time. Overwriting
+-- destroys exactly the record you would need.
+-- -----------------------------------------------------------------------------
+create table if not exists public.terms_acceptances (
+  id           uuid primary key default gen_random_uuid(),
+  -- No cascade delete: the record must outlive the account. A user who deletes
+  -- their profile does not thereby erase what they agreed to.
+  user_id      uuid not null,
+  -- Denormalised on purpose, so the row still identifies a person after any
+  -- profile change.
+  email        text,
+  google_email citext,
+  version      text not null,
+  ip_address   text,
+  user_agent   text,
+  accepted_at  timestamptz not null default now()
+);
+
+create index if not exists terms_acceptances_user_idx
+  on public.terms_acceptances (user_id, accepted_at desc);
+create index if not exists terms_acceptances_version_idx
+  on public.terms_acceptances (version);
+
+comment on table public.terms_acceptances is
+  'Append-only evidence of terms acceptance. Never UPDATE or DELETE from this table — its value is that it cannot be revised after the fact.';
+
+-- Enforce append-only at the database level, so a stray query in the admin UI
+-- or a future migration cannot quietly rewrite history.
+create or replace function public.terms_acceptances_are_immutable()
+returns trigger
+language plpgsql
+as $$
+begin
+  raise exception 'terms_acceptances is append-only: % is not permitted', tg_op;
+end $$;
+
+drop trigger if exists terms_acceptances_immutable on public.terms_acceptances;
+create trigger terms_acceptances_immutable
+  before update or delete on public.terms_acceptances
+  for each row execute function public.terms_acceptances_are_immutable();
 
 -- -----------------------------------------------------------------------------
 -- products
@@ -503,7 +563,8 @@ create trigger products_strip_covers
 -- Drive state goes through it from server code. These policies govern what the
 -- browser (anon / authenticated) may see.
 -- =============================================================================
-alter table public.profiles       enable row level security;
+alter table public.profiles           enable row level security;
+alter table public.terms_acceptances  enable row level security;
 alter table public.products       enable row level security;
 alter table public.subscriptions  enable row level security;
 alter table public.access_grants  enable row level security;
@@ -519,6 +580,13 @@ create policy profiles_select_own on public.profiles
 drop policy if exists profiles_update_own on public.profiles;
 create policy profiles_update_own on public.profiles
   for update using (id = auth.uid()) with check (id = auth.uid());
+
+-- terms_acceptances: a user may see their own record, admins see all. Inserts
+-- happen server-side with the service-role key; there is deliberately no write
+-- policy, and the immutability trigger blocks updates and deletes outright.
+drop policy if exists terms_acceptances_select_own on public.terms_acceptances;
+create policy terms_acceptances_select_own on public.terms_acceptances
+  for select using (user_id = auth.uid() or public.is_admin());
 
 -- products: active ones are public (landing page pricing); admins see all
 drop policy if exists products_select_public on public.products;

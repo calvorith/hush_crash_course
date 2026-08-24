@@ -213,7 +213,15 @@ export default async function LandingPage() {
       <footer className="border-t border-line">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-6 sm:px-5 sm:py-8 text-sm text-muted">
           <p>© Hush Crash Course</p>
-          <p>Payments secured by Paystack · Content delivered via Google Drive</p>
+          <p className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <Link href="/terms" className="hover:text-ink">
+              Terms of use
+            </Link>
+            <span aria-hidden>·</span>
+            <span>Payments secured by Paystack</span>
+            <span aria-hidden>·</span>
+            <span>Content delivered via Google Drive</span>
+          </p>
         </div>
       </footer>
     </div>

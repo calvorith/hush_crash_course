@@ -7,6 +7,12 @@ export interface Profile {
   full_name: string | null;
   google_email: string | null;
   is_admin: boolean;
+  /** When the user accepted the terms; null until they have. */
+  terms_accepted_at: string | null;
+  /** Which version they accepted — compared against CURRENT_TERMS_VERSION. */
+  terms_version: string | null;
+  terms_accepted_ip: string | null;
+  terms_user_agent: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -61,6 +67,21 @@ export interface AccessGrant {
   note: string | null;
   granted_at: string;
   revoked_at: string | null;
+}
+
+/**
+ * One row per acceptance, never updated or deleted — the evidence that a
+ * specific person agreed to specific wording at a specific time.
+ */
+export interface TermsAcceptance {
+  id: string;
+  user_id: string;
+  email: string | null;
+  google_email: string | null;
+  version: string;
+  ip_address: string | null;
+  user_agent: string | null;
+  accepted_at: string;
 }
 
 export interface WebhookEvent {

@@ -39,6 +39,13 @@ export default function LoginPage() {
         New here? Signing in with Google creates your account automatically. We only ask Google
         for your name and email address — never access to your Drive, Gmail or contacts.
       </p>
+      <p className="mt-3 text-xs leading-relaxed text-muted">
+        You will be asked to accept our{' '}
+        <Link href="/terms" className="font-medium text-brand hover:underline">
+          terms of use
+        </Link>{' '}
+        the first time you sign in.
+      </p>
     </div>
   );
 }

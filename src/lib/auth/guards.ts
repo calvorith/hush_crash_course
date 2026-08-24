@@ -1,6 +1,7 @@
 import { redirect } from 'next/navigation';
 import type { User } from '@supabase/supabase-js';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
+import { needsTermsAcceptance } from '@/lib/terms';
 import type { Profile } from '@/lib/db/types';
 
 export interface SessionContext {
@@ -26,10 +27,22 @@ export async function getSession(): Promise<SessionContext | null> {
   return { user, profile: profile as Profile };
 }
 
-/** Redirects to login when signed out. */
+/**
+ * Redirects to login when signed out, and to the terms gate when the user has
+ * not accepted the current version.
+ *
+ * Enforced here rather than in middleware because middleware would need its own
+ * database round-trip on every request; this runs where the profile has already
+ * been loaded.
+ */
 export async function requireUser(redirectTo = '/dashboard'): Promise<SessionContext> {
   const session = await getSession();
   if (!session) redirect(`/login?next=${encodeURIComponent(redirectTo)}`);
+
+  if (needsTermsAcceptance(session.profile)) {
+    redirect(`/terms/accept?next=${encodeURIComponent(redirectTo)}`);
+  }
+
   return session;
 }
 
