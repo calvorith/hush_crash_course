@@ -45,9 +45,9 @@ export default async function DashboardPage({
     <div className="min-h-screen">
       <SiteHeader signedIn isAdmin={profile.is_admin} />
 
-      <main className="mx-auto max-w-4xl space-y-10 px-5 py-10">
+      <main className="mx-auto max-w-4xl space-y-8 px-4 py-8 sm:space-y-10 sm:px-5 sm:py-10">
         <div>
-          <h1 className="text-2xl font-semibold">
+          <h1 className="text-xl font-semibold sm:text-2xl">
             {profile.full_name ? `Hi ${profile.full_name.split(' ')[0]}` : 'Your dashboard'}
           </h1>
           <p className="mt-1.5 text-sm text-muted">{user.email}</p>
@@ -68,7 +68,7 @@ export default async function DashboardPage({
 
         {/* ------------------------------------------------ active subscriptions */}
         <section>
-          <h2 className="mb-4 text-lg font-semibold">Your subscriptions</h2>
+          <h2 className="mb-4 text-base font-semibold sm:text-lg">Your subscriptions</h2>
 
           {live.length === 0 ? (
             <EmptyState
@@ -90,7 +90,7 @@ export default async function DashboardPage({
                   }));
 
                 return (
-                  <div key={sub.id} className="card p-5">
+                  <div key={sub.id} className="card p-4 sm:p-5">
                     <div className="flex flex-wrap items-start justify-between gap-3">
                       <div>
                         <div className="flex items-center gap-2.5">
@@ -152,8 +152,8 @@ export default async function DashboardPage({
         </section>
 
         {/* ------------------------------------------------------ google email */}
-        <section className="card p-5">
-          <h2 className="text-lg font-semibold">Where your folders go</h2>
+        <section className="card p-4 sm:p-5">
+          <h2 className="text-base font-semibold sm:text-lg">Where your folders go</h2>
           <p className="mt-1 text-sm text-muted">
             Course folders are shared with the Google account you signed in with.
           </p>
@@ -176,7 +176,7 @@ export default async function DashboardPage({
         {/* ----------------------------------------------------------- history */}
         {history.length > 0 && (
           <section>
-            <h2 className="mb-4 text-lg font-semibold">History</h2>
+            <h2 className="mb-4 text-base font-semibold sm:text-lg">History</h2>
             <div className="card divide-y divide-line">
               {history.map((sub) => (
                 <div key={sub.id} className="flex flex-wrap items-center justify-between gap-2 px-5 py-3.5">

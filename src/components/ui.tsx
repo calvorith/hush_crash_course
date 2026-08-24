@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import Image from 'next/image';
 import type { SubscriptionStatus } from '@/lib/db/types';
 
 export function StatusBadge({ status }: { status: SubscriptionStatus }) {
@@ -27,9 +28,25 @@ export function SiteHeader({
 }) {
   return (
     <header className="border-b border-line">
-      <div className="mx-auto flex max-w-6xl items-center justify-between px-5 py-4">
-        <Link href="/" className="text-[15px] font-semibold tracking-tight">
-          Hush Crash Course
+      <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3 sm:px-5 sm:py-4">
+        <Link href="/" className="flex items-center gap-2.5">
+          {/*
+            next/image serves a resized, modern-format version rather than the
+            2000px original, so the header stays light. The wordmark is kept as
+            live text: the logo's own lettering is illegible at this size, and
+            text stays selectable and readable to search engines.
+          */}
+          <Image
+            src="/logo.png"
+            alt=""
+            width={34}
+            height={34}
+            priority
+            className="h-7 w-7 object-contain sm:h-[34px] sm:w-[34px]"
+          />
+          <span className="text-sm font-semibold tracking-tight sm:text-[15px]">
+            Hush Crash Course
+          </span>
         </Link>
         <nav className="flex items-center gap-2 text-sm">
           {signedIn ? (

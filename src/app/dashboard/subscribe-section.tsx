@@ -61,7 +61,7 @@ export function SubscribeSection({
 
   return (
     <section>
-      <h2 className="mb-4 text-lg font-semibold">Add another subscription</h2>
+      <h2 className="mb-4 text-base font-semibold sm:text-lg">Add another subscription</h2>
 
       {error && (
         <div className="mb-4">

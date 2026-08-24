@@ -12,7 +12,7 @@ export const maxDuration = 300;
 /**
  * Daily reconciliation endpoint.
  *
- * Called by pg_cron via pg_net (see 0003_cron_reconcile.sql), and usable by
+ * Called by pg_cron via pg_net (see supabase/schema.sql), and usable by
  * hand for an immediate repair:
  *
  *   curl -X POST https://your-app/api/cron/reconcile \

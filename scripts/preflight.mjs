@@ -1,5 +1,5 @@
 /**
- * Pre-launch check: are the migrations applied, products configured, and is
+ * Pre-launch check: is the schema installed, are products configured, and is
  * anyone signed in as admin?
  *
  *   node --env-file=.env.local scripts/preflight.mjs
@@ -32,7 +32,7 @@ for (const t of ['profiles', 'products', 'subscriptions', 'access_grants', 'webh
 }
 
 if (missing > 0) {
-  console.log(`\n${R}Run the migrations in supabase/migrations/ in order, then re-run this.${X}\n`);
+  console.log(`\n${R}Run supabase/schema.sql in the Supabase SQL editor, then re-run this.${X}\n`);
   process.exit(1);
 }
 

@@ -43,20 +43,20 @@ export default async function AdminOverviewPage() {
   return (
     <div className="space-y-8">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-semibold">Overview</h1>
+        <h1 className="text-xl font-semibold sm:text-2xl">Overview</h1>
         <ReconcileButton />
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
         <Stat label="Active subscriptions" value={activeCount ?? 0} />
         <Stat label="Payment failed" value={pastDueCount ?? 0} tone={pastDueCount ? 'warn' : undefined} />
         <Stat label="Cancelled (still in period)" value={cancelledCount ?? 0} />
         <Stat label="Live Drive grants" value={liveGrantCount ?? 0} />
       </div>
 
-      <div className="card p-5">
+      <div className="card p-4 sm:p-5">
         <p className="text-sm text-muted">Monthly recurring revenue</p>
-        <p className="mt-1 text-3xl font-semibold">{formatNaira(mrr)}</p>
+        <p className="mt-1 text-2xl font-semibold sm:text-3xl">{formatNaira(mrr)}</p>
         <p className="mt-1 text-xs text-muted">Sum of active subscription prices.</p>
       </div>
 
@@ -87,7 +87,7 @@ export default async function AdminOverviewPage() {
 
       <section>
         <div className="mb-3 flex items-center justify-between">
-          <h2 className="text-lg font-semibold">Recent sync activity</h2>
+          <h2 className="text-base font-semibold sm:text-lg">Recent sync activity</h2>
           <Link href="/admin/logs" className="text-sm text-brand hover:underline">
             View all
           </Link>
@@ -118,9 +118,9 @@ export default async function AdminOverviewPage() {
 
 function Stat({ label, value, tone }: { label: string; value: number; tone?: 'warn' }) {
   return (
-    <div className={`card p-5 ${tone === 'warn' && value > 0 ? 'border-amber-200 bg-amber-50' : ''}`}>
+    <div className={`card p-4 sm:p-5 ${tone === 'warn' && value > 0 ? 'border-amber-200 bg-amber-50' : ''}`}>
       <p className="text-sm text-muted">{label}</p>
-      <p className="mt-1 text-3xl font-semibold">{value}</p>
+      <p className="mt-1 text-2xl font-semibold sm:text-3xl">{value}</p>
     </div>
   );
 }

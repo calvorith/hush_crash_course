@@ -39,18 +39,21 @@ intervention" goal achievable.
 | `expired` | no access |
 
 > These rules are duplicated in `expire_lapsed_subscriptions()` in
-> [`0003_cron_reconcile.sql`](supabase/migrations/0003_cron_reconcile.sql). **If you change
-> one, change the other** — if the SQL is more aggressive it will revoke access the app
-> still considers valid.
+> [`supabase/schema.sql`](supabase/schema.sql). **If you change one, change the other** —
+> if the SQL is more aggressive it will revoke access the app still considers valid.
 
 The nightly job reconciles **both directions**:
 
 1. **DB → Drive** — re-sync every user with a live subscription or grant.
 2. **Drive → DB** — list each folder's real permissions and remove reader permissions
    with no matching live grant (catches a Drive write whose DB write failed, or a
-   permission added by hand).
-3. **Lockdown check** — verify `copyRequiresWriterPermission` is still on, and attempt a
-   repair. Failures are surfaced in the admin log.
+   permission added by hand). **Inherited** permissions are skipped: with nested folders
+   a bundle subscriber appears on every child folder without holding a grant there, and
+   removing that would revoke access they paid for.
+3. **Lockdown check** — walk each folder tree and confirm every *file* has
+   `copyRequiresWriterPermission` set, re-applying it where it is missing. This is a
+   per-file setting; Drive does not expose it on folders at all, and the field reads
+   `false` on every folder regardless of how its contents are configured.
 
 ---
 
@@ -58,63 +61,49 @@ The nightly job reconciles **both directions**:
 
 ### 1. Supabase
 
-Create a project, then run the migrations in order in the SQL editor:
+Create a project, open the **SQL editor**, and paste in the whole of
+[`supabase/schema.sql`](supabase/schema.sql). That one file is the entire database —
+tables, indexes, functions, triggers, row-level security and the nightly cron jobs.
 
-```text
-supabase/migrations/0001_init.sql           schema, RLS, triggers
-supabase/migrations/0002_seed_products.sql  placeholder products (edit prices in admin)
-supabase/migrations/0003_cron_reconcile.sql pg_cron + pg_net daily job
-supabase/migrations/0004_google_oauth.sql   derive google_email from the OAuth identity
-supabase/migrations/0005_app_config.sql     config table (replaces database-level settings)
-supabase/migrations/0006_fix_admin_bootstrap.sql  let the first admin be created
-supabase/migrations/0007_nested_folders.sql       folder_name on grants, bundle coverage
-supabase/migrations/0008_product_integrity.sql    normalise the product array columns
-```
+It is **idempotent**: safe to re-run after editing, and existing data is preserved. There
+are no migration files to apply in order and no state to track.
 
-The cron job needs two values, stored in `private.app_config` (created by migration
-`0005`) — but **leave them until you deploy**:
+> If `pg_cron` or `pg_net` are not enabled for your project the file still installs
+> everything else and warns. Enable them under **Database → Extensions** and re-run.
 
-```sql
--- At deploy time, once you have a real URL:
-insert into private.app_config (key, value) values
-  ('site_url',    'https://your-app.vercel.app'),
-  ('cron_secret', '<same value as the CRON_SECRET env var>')
-on conflict (key) do update set value = excluded.value, updated_at = now();
-```
-
-pg_cron calls your app over HTTP from Supabase's infrastructure, which cannot reach
-`localhost`, so there is nothing useful to point these at during local development. Until
-they are set the nightly job fires, logs a warning and does nothing — harmless. Run
-migration `0003` whenever you like; it does not depend on them.
-
-> **Why a table and not a database setting?** This used to be
-> `alter database postgres set app.…`, which **fails on Supabase** with
-> `42501: permission denied to set parameter` — the SQL editor connects as `postgres`,
-> which is not the database owner on managed projects, and the privilege cannot be granted.
-> A table works with ordinary permissions and takes effect immediately, instead of waiting
-> for pooled connections to cycle.
->
-> **Don't confuse the two cron secrets.** `CRON_SECRET` in `.env.local` is the app side and
-> is all you need locally. The `cron_secret` row above is the database side, so pg_cron can
-> authenticate to your deployed app. Same value, but only once both ends exist.
-
-**Make yourself an admin.** Sign in with Google first so your profile row exists, then:
+**Make yourself an admin.** Sign in to the app with Google first so your profile row
+exists, then:
 
 ```sql
 update public.profiles set is_admin = true
  where id = (select id from auth.users where email = 'you@gmail.com');
 ```
 
-> This requires migration `0006`. Without it the `protect_is_admin` trigger rejects the
-> statement with `is_admin may only be changed by an admin` — it consulted `auth.uid()`,
-> which is null in the SQL editor and for the service-role key, so the very first admin
-> could never be created.
+Use the same statement to promote anyone else later. They must have signed in at least
+once — otherwise the subquery matches nothing and the update silently affects zero rows.
 
-There is also an `app.admin_email` setting that auto-promotes whoever signs up with that
-address, but it depends on connection-pool timing — `ALTER DATABASE ... SET` only applies
-to *new* connections, and a pooled connection opened beforehand will read it as null and
-silently skip the promotion. The `update` above is immediate and unambiguous. Use the same
-statement to promote anyone else later.
+**The cron job needs two values**, but **leave them until you deploy**:
+
+```sql
+insert into private.app_config (key, value) values
+  ('site_url',    'https://your-app.vercel.app'),
+  ('cron_secret', '<same value as the CRON_SECRET env var>')
+on conflict (key) do update set value = excluded.value, updated_at = now();
+```
+
+pg_cron runs inside Supabase and calls your app over HTTP, so it cannot reach `localhost`
+— there is nothing useful to point these at during local development. Until they are set
+the nightly job fires, logs a warning and does nothing.
+
+> **Don't confuse the two cron secrets.** `CRON_SECRET` in `.env.local` is the app side and
+> is all you need locally. The `cron_secret` row above is the database side, so pg_cron can
+> authenticate to your deployed app. Same value, but only once both ends exist.
+>
+> **Why a config table rather than a database setting?** `alter database postgres set app.…`
+> **fails on Supabase** with `42501: permission denied to set parameter` — the SQL editor
+> connects as a role that is not the database owner, and the privilege cannot be granted.
+> A table works with ordinary permissions and takes effect immediately, instead of waiting
+> for pooled connections to cycle.
 
 ### 2. Google service account
 
@@ -146,9 +135,16 @@ open the share dialog's **gear** and confirm **"Editors can change permissions a
 is on; without it the service account can read your folders but cannot share them with
 students, and every grant fails.
 
-**e. Lock each folder down** — share dialog → **gear** → untick **"Viewers and commenters
-can see the option to download, print, and copy"**. The nightly job verifies this and
-attempts a repair, but the initial setting is yours.
+**e. Lock the content down** — select the **files** (not the folder), right-click →
+**Share** → **gear** → untick **"Viewers and commenters can see the option to download,
+print, and copy"**. Without this a subscriber can copy everything into their own Drive and
+keep it after cancelling, which makes revocation cosmetic.
+
+> This is a **per-file** setting. Drive's share dialog does not offer the toggle on
+> folders, and the API field reads `false` on every folder no matter how its contents are
+> configured — so check the files, not the folder. `npm run verify:drive` walks the tree
+> and reports any file that is still copyable, and the nightly job re-applies the setting
+> to files that drift.
 
 **f. Base64-encode the key** for `GOOGLE_SERVICE_ACCOUNT_JSON`. Environment variables hold
 a single line; the key file is multi-line and its `private_key` contains newlines that
@@ -347,7 +343,7 @@ src/
     paystack/client.ts              API calls, HMAC verification, event dedupe key
     email/send.ts                   Resend transactional email (best-effort)
     format.ts                       pure helpers safe for Client Components
-supabase/migrations/                schema, seed, cron
+supabase/schema.sql                 the entire database, in one idempotent file
 ```
 
 ---

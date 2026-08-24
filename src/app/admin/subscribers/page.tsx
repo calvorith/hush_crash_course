@@ -43,7 +43,7 @@ export default async function AdminSubscribersPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-semibold">Subscribers</h1>
+        <h1 className="text-xl font-semibold sm:text-2xl">Subscribers</h1>
         <p className="mt-1.5 text-sm text-muted">
           {allProfiles.length} registered account(s). Manual grants survive subscription lapses and
           are only removed by revoking them here.
@@ -60,7 +60,7 @@ export default async function AdminSubscribersPage() {
           const adminGrants = userGrants.filter((g) => g.source === 'admin');
 
           return (
-            <div key={profile.id} className="card p-5">
+            <div key={profile.id} className="card p-4 sm:p-5">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2">

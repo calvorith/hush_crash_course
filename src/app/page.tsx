@@ -26,15 +26,15 @@ export default async function LandingPage() {
       <SiteHeader signedIn={!!session} isAdmin={session?.profile.is_admin} />
 
       {/* ---------------------------------------------------------------- hero */}
-      <section className="mx-auto max-w-6xl px-5 py-16 sm:py-24">
+      <section className="mx-auto max-w-6xl px-4 py-12 sm:px-5 sm:py-20 lg:py-24">
         <div className="max-w-2xl">
           <p className="mb-4 inline-flex rounded-full bg-brand-soft px-3 py-1 text-xs font-medium text-brand-dark">
             MB2 · MB3 · MB4
           </p>
-          <h1 className="text-4xl font-semibold leading-[1.1] sm:text-5xl">
+          <h1 className="text-[28px] font-semibold leading-[1.15] sm:text-4xl lg:text-5xl sm:leading-[1.1]">
             Crash course material for the exams that are actually next.
           </h1>
-          <p className="mt-5 text-lg leading-relaxed text-muted">
+          <p className="mt-4 text-base leading-relaxed text-muted sm:mt-5 sm:text-lg">
             Condensed notes, past questions and high-yield summaries for every core specialty —
             organised by MB level, kept current, and delivered straight to your Google Drive.
           </p>
@@ -54,7 +54,7 @@ export default async function LandingPage() {
 
       {/* ------------------------------------------------------------ how it works */}
       <section className="border-y border-line bg-gray-50/60">
-        <div className="mx-auto grid max-w-6xl gap-8 px-5 py-14 sm:grid-cols-3">
+        <div className="mx-auto grid max-w-6xl gap-7 px-4 py-10 sm:gap-8 sm:px-5 sm:py-14 sm:grid-cols-3">
           {[
             {
               step: '1',
@@ -84,14 +84,14 @@ export default async function LandingPage() {
       </section>
 
       {/* ------------------------------------------------------------- pricing */}
-      <section id="pricing" className="mx-auto max-w-6xl px-5 py-16">
+      <section id="pricing" className="mx-auto max-w-6xl px-4 py-12 sm:px-5 sm:py-16">
         {/*
           Each group renders only if it has something in it. A heading with no
           cards under it reads as a loading failure rather than an empty
           catalogue, and promises a tier that may not exist.
         */}
         {products.length === 0 ? (
-          <div className="rounded-xl border border-dashed border-line px-6 py-16 text-center">
+          <div className="rounded-xl border border-dashed border-line px-5 py-12 text-center sm:px-6 sm:py-16">
             <p className="font-medium">Courses are being set up</p>
             <p className="mt-1.5 text-sm text-muted">
               Nothing is on sale just yet — check back shortly.
@@ -101,7 +101,7 @@ export default async function LandingPage() {
           <>
             {bundles.length > 0 && (
               <>
-                <h2 className="text-2xl font-semibold">Bundles</h2>
+                <h2 className="text-xl font-semibold sm:text-2xl">Bundles</h2>
                 <p className="mt-1.5 text-muted">
                   Everything for your MB level, priced below the sum of its specialties.
                 </p>
@@ -125,7 +125,7 @@ export default async function LandingPage() {
             {solos.length > 0 && (
               <>
                 <h2
-                  className={`text-2xl font-semibold ${bundles.length > 0 ? 'mt-16' : ''}`}
+                  className={`text-xl font-semibold sm:text-2xl ${bundles.length > 0 ? 'mt-16' : ''}`}
                 >
                   Single specialties
                 </h2>
@@ -153,8 +153,8 @@ export default async function LandingPage() {
 
       {/* ---------------------------------------------------------------- faq */}
       <section className="border-t border-line bg-gray-50/60">
-        <div className="mx-auto max-w-3xl px-5 py-16">
-          <h2 className="text-2xl font-semibold">Questions</h2>
+        <div className="mx-auto max-w-3xl px-4 py-12 sm:px-5 sm:py-16">
+          <h2 className="text-xl font-semibold sm:text-2xl">Questions</h2>
           {/* Plain div, not <dl>: <details> is not valid dl content. The
               per-item bottom border supplies the separation. */}
           <div className="mt-8 border-t border-line">
@@ -211,7 +211,7 @@ export default async function LandingPage() {
       </section>
 
       <footer className="border-t border-line">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-5 py-8 text-sm text-muted">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-6 sm:px-5 sm:py-8 text-sm text-muted">
           <p>© Hush Crash Course</p>
           <p>Payments secured by Paystack · Content delivered via Google Drive</p>
         </div>
@@ -260,8 +260,8 @@ function PricingCard({
     <div
       className={
         featured
-          ? 'card relative flex flex-col border-brand/40 bg-brand-soft/40 p-6 shadow-sm ring-1 ring-brand/15'
-          : 'card flex flex-col p-6'
+          ? 'card relative flex flex-col border-brand/40 bg-brand-soft/40 p-5 sm:p-6 shadow-sm ring-1 ring-brand/15'
+          : 'card flex flex-col p-5 sm:p-6'
       }
     >
       {/* Concrete number beats a "Most popular" sticker — and it is computed,
@@ -273,7 +273,7 @@ function PricingCard({
       )}
 
       <div className="flex items-start justify-between gap-2">
-        <h3 className={featured ? 'text-lg font-semibold' : 'text-base font-semibold'}>
+        <h3 className={featured ? 'text-base font-semibold sm:text-lg' : 'text-base font-semibold'}>
           {product.name}
         </h3>
         {featured && (
@@ -286,7 +286,7 @@ function PricingCard({
       )}
 
       <p className="mt-5 flex flex-wrap items-baseline gap-x-2 gap-y-1">
-        <span className={featured ? 'text-4xl font-semibold' : 'text-3xl font-semibold'}>
+        <span className={featured ? 'text-3xl font-semibold sm:text-4xl' : 'text-2xl font-semibold sm:text-3xl'}>
           {formatNaira(product.price_ngn)}
         </span>
         <span className="text-sm text-muted">/month</span>

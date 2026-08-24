@@ -29,7 +29,7 @@ export default async function AdminLogsPage({
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-semibold">Logs</h1>
+        <h1 className="text-xl font-semibold sm:text-2xl">Logs</h1>
         <p className="mt-1.5 text-sm text-muted">
           Sync activity is the record of every Drive permission change. Webhook events are the raw
           Paystack payloads, kept for debugging and deduplication.

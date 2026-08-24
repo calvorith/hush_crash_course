@@ -19,7 +19,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
       <SiteHeader signedIn isAdmin />
 
       <div className="border-b border-line">
-        <nav className="mx-auto flex max-w-6xl gap-1 overflow-x-auto px-5">
+        <nav className="mx-auto flex max-w-6xl gap-1 overflow-x-auto px-4 sm:px-5">
           {tabs.map((tab) => (
             <Link
               key={tab.href}
@@ -32,7 +32,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
         </nav>
       </div>
 
-      <main className="mx-auto max-w-6xl px-5 py-8">{children}</main>
+      <main className="mx-auto max-w-6xl px-4 py-6 sm:px-5 sm:py-8">{children}</main>
     </div>
   );
 }
