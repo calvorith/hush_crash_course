@@ -8,18 +8,21 @@ export const metadata = { title: 'Sign in — Hush Crash Course' };
 export default function LoginPage() {
   return (
     <div className="mx-auto flex min-h-screen max-w-md flex-col justify-center px-4 py-10 sm:px-5 sm:py-12">
-      {/* Larger here than in the header — there is room, and the logo's own
-          lettering only becomes legible above roughly 64px. */}
+      {/* Larger than the header — there is room here. The name is set as text
+          rather than relying on the lockup's own lettering, which stays
+          legible at any size. */}
       <Link href="/" className="mb-8 flex items-center gap-3">
         <Image
-          src="/logo.png"
+          src="/mark.png"
           alt=""
-          width={72}
-          height={72}
+          width={512}
+          height={512}
           priority
-          className="h-14 w-14 object-contain sm:h-[72px] sm:w-[72px]"
+          className="h-12 w-12 object-contain sm:h-14 sm:w-14"
         />
-        <span className="sr-only">Hush Crash Course</span>
+        <span className="text-base font-semibold tracking-tight sm:text-lg">
+          Hush Crash Course
+        </span>
       </Link>
 
       <h1 className="text-xl font-semibold sm:text-2xl">Sign in with Google</h1>

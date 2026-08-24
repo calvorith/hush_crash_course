@@ -31,16 +31,16 @@ export function SiteHeader({
       <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3 sm:px-5 sm:py-4">
         <Link href="/" className="flex items-center gap-2.5">
           {/*
-            next/image serves a resized, modern-format version rather than the
-            2000px original, so the header stays light. The wordmark is kept as
-            live text: the logo's own lettering is illegible at this size, and
-            text stays selectable and readable to search engines.
+            The mark alone, not the full lockup: at this size the lockup's
+            "CRASH COURSE by HUSH" lettering is an illegible smudge. The name is
+            carried by live text beside it, which also stays selectable and
+            readable to search engines.
           */}
           <Image
-            src="/logo.png"
+            src="/mark.png"
             alt=""
-            width={34}
-            height={34}
+            width={512}
+            height={512}
             priority
             className="h-7 w-7 object-contain sm:h-[34px] sm:w-[34px]"
           />
