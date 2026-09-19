@@ -61,7 +61,8 @@ export function SubscribeSection({
 
   return (
     <section>
-      <h2 className="mb-4 text-base font-semibold sm:text-lg">Add another subscription</h2>
+      <p className="page-kicker">Keep learning</p>
+      <h2 className="mb-4 mt-1 section-heading">Add another subscription</h2>
 
       {error && (
         <div className="mb-4">
@@ -107,13 +108,13 @@ export function SubscribeSection({
         {available.map((product) => (
           <div
             key={product.id}
-            className={`card flex flex-col p-5 ${
-              preselectSlug === product.slug ? 'border-brand/40 ring-1 ring-brand/15' : ''
+            className={`card card-hover flex flex-col p-5 ${
+              preselectSlug === product.slug ? 'border-brand/35 bg-brand-soft/20 ring-2 ring-brand/10' : ''
             }`}
           >
             <div className="flex items-start justify-between gap-3">
               <h3 className="font-semibold">{product.name}</h3>
-              <span className="badge bg-gray-100 text-gray-600">
+              <span className="badge bg-slate-100 text-slate-600">
                 {product.type === 'bundle' ? 'Bundle' : 'Specialty'}
               </span>
             </div>

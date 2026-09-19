@@ -43,21 +43,25 @@ export default async function AdminOverviewPage() {
   return (
     <div className="space-y-8">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-xl font-semibold sm:text-2xl">Overview</h1>
+        <div>
+          <p className="page-kicker">Admin workspace</p>
+          <h1 className="page-title">Overview</h1>
+          <p className="page-description">A quick view of revenue, access health, and recent operations.</p>
+        </div>
         <ReconcileButton />
       </div>
 
       <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
-        <Stat label="Active subscriptions" value={activeCount ?? 0} />
-        <Stat label="Payment failed" value={pastDueCount ?? 0} tone={pastDueCount ? 'warn' : undefined} />
-        <Stat label="Cancelled (still in period)" value={cancelledCount ?? 0} />
-        <Stat label="Live Drive grants" value={liveGrantCount ?? 0} />
+        <Stat label="Active subscriptions" value={activeCount ?? 0} icon="↗" />
+        <Stat label="Payment failed" value={pastDueCount ?? 0} icon="!" tone={pastDueCount ? 'warn' : undefined} />
+        <Stat label="Cancelled in period" value={cancelledCount ?? 0} icon="–" />
+        <Stat label="Live Drive grants" value={liveGrantCount ?? 0} icon="✓" />
       </div>
 
-      <div className="card p-4 sm:p-5">
-        <p className="text-sm text-muted">Monthly recurring revenue</p>
-        <p className="mt-1 text-2xl font-semibold sm:text-3xl">{formatNaira(mrr)}</p>
-        <p className="mt-1 text-xs text-muted">Sum of active subscription prices.</p>
+      <div className="card overflow-hidden border-brand/20 bg-brand p-5 text-white sm:p-6">
+        <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-white/60">Monthly recurring revenue</p>
+        <p className="mt-2 text-3xl font-semibold tracking-tight sm:text-4xl">{formatNaira(mrr)}</p>
+        <p className="mt-2 text-xs text-white/60">Sum of active subscription prices.</p>
       </div>
 
       {misconfigured.length > 0 && (
@@ -87,7 +91,7 @@ export default async function AdminOverviewPage() {
 
       <section>
         <div className="mb-3 flex items-center justify-between">
-          <h2 className="text-base font-semibold sm:text-lg">Recent sync activity</h2>
+          <h2 className="section-heading">Recent sync activity</h2>
           <Link href="/admin/logs" className="text-sm text-brand hover:underline">
             View all
           </Link>
@@ -100,7 +104,7 @@ export default async function AdminOverviewPage() {
         ) : (
           <div className="card divide-y divide-line">
             {((recentLogs ?? []) as SyncLog[]).map((log) => (
-              <div key={log.id} className="flex flex-wrap items-baseline gap-x-3 gap-y-1 px-5 py-3 text-sm">
+              <div key={log.id} className="flex flex-wrap items-baseline gap-x-3 gap-y-1 px-5 py-3.5 text-sm transition-colors hover:bg-brand/[0.025]">
                 <span className={`badge ${log.ok ? 'bg-emerald-50 text-emerald-700' : 'bg-red-50 text-red-700'}`}>
                   {log.action}
                 </span>
@@ -116,11 +120,14 @@ export default async function AdminOverviewPage() {
   );
 }
 
-function Stat({ label, value, tone }: { label: string; value: number; tone?: 'warn' }) {
+function Stat({ label, value, icon, tone }: { label: string; value: number; icon: string; tone?: 'warn' }) {
   return (
-    <div className={`card p-4 sm:p-5 ${tone === 'warn' && value > 0 ? 'border-amber-200 bg-amber-50' : ''}`}>
-      <p className="text-sm text-muted">{label}</p>
-      <p className="mt-1 text-2xl font-semibold sm:text-3xl">{value}</p>
+    <div className={`card card-hover p-4 sm:p-5 ${tone === 'warn' && value > 0 ? 'border-amber-200 bg-amber-50/80' : ''}`}>
+      <div className="flex items-start justify-between gap-3">
+        <p className="text-xs font-medium leading-5 text-muted">{label}</p>
+        <span className={`flex h-7 w-7 items-center justify-center rounded-lg text-xs font-bold ${tone === 'warn' && value > 0 ? 'bg-amber-100 text-amber-700' : 'bg-brand-soft text-brand'}`} aria-hidden>{icon}</span>
+      </div>
+      <p className="mt-3 text-2xl font-semibold tracking-tight sm:text-3xl">{value}</p>
     </div>
   );
 }

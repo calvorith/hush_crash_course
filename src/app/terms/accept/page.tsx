@@ -31,22 +31,23 @@ export default async function AcceptTermsPage({
   const isUpdate = !!session.profile.terms_accepted_at;
 
   return (
-    <div className="mx-auto max-w-3xl px-4 py-10 sm:px-5 sm:py-14">
-      <h1 className="text-xl font-semibold sm:text-2xl">
+    <main className="page-shell max-w-3xl">
+      <p className="page-kicker">One last step</p>
+      <h1 className="page-title font-display text-3xl sm:text-4xl">
         {isUpdate ? 'Our terms have changed' : 'Before you continue'}
       </h1>
-      <p className="mt-2 text-sm leading-relaxed text-muted">
+      <p className="page-description">
         {isUpdate
           ? 'We have updated the terms of use. Please read and accept the new version to carry on.'
           : 'Please read and accept the terms of use. You only need to do this once.'}
       </p>
 
-      <div className="mt-8 max-h-[45vh] overflow-y-auto rounded-xl border border-line p-4 sm:p-5">
+      <div className="card mt-8 max-h-[48vh] overflow-y-auto p-5 sm:p-7">
         <TermsBody />
       </div>
 
       <AcceptForm next={safeNext(query.next)} version={CURRENT_TERMS_VERSION} />
-    </div>
+    </main>
   );
 }
 

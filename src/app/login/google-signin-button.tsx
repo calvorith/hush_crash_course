@@ -56,7 +56,7 @@ export function GoogleSignInButton() {
         type="button"
         onClick={signIn}
         disabled={submitting}
-        className="btn-secondary w-full py-3 text-[15px]"
+        className="btn-secondary w-full py-3.5 text-[15px]"
       >
         <GoogleMark />
         {submitting ? 'Redirecting to Google…' : 'Continue with Google'}

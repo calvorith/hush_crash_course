@@ -90,8 +90,9 @@ export default async function AdminSubscribersPage({
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-xl font-semibold sm:text-2xl">Subscribers</h1>
-        <p className="mt-1.5 text-sm text-muted">
+        <p className="page-kicker">Accounts</p>
+        <h1 className="page-title">Subscribers</h1>
+        <p className="page-description">
           {search
             ? `${total} account(s) match “${search}”.`
             : `${total} registered account(s).`}{' '}
@@ -99,7 +100,7 @@ export default async function AdminSubscribersPage({
         </p>
       </div>
 
-      <form method="get" className="card flex flex-col gap-3 p-4 sm:flex-row sm:items-center">
+      <form method="get" className="card flex flex-col gap-3 p-3 sm:flex-row sm:items-center">
         <label htmlFor="subscriber-search" className="sr-only">
           Search subscribers
         </label>
@@ -110,7 +111,7 @@ export default async function AdminSubscribersPage({
           defaultValue={search}
           placeholder="Search name, login email, or Drive email"
           maxLength={100}
-          className="min-w-0 flex-1 rounded-lg border border-line bg-white px-3 py-2 text-sm outline-none focus:border-brand"
+          className="input min-w-0 flex-1"
         />
         <button type="submit" className="btn-primary">
           Search
@@ -140,7 +141,7 @@ export default async function AdminSubscribersPage({
           const userAcceptances = acceptancesByUser.get(profile.id) ?? [];
 
           return (
-            <div key={profile.id} className="card p-4 sm:p-5">
+            <div key={profile.id} className="card card-hover p-4 sm:p-5">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2">

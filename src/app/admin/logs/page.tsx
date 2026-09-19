@@ -30,8 +30,9 @@ export default async function AdminLogsPage({
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-xl font-semibold sm:text-2xl">Logs</h1>
-        <p className="mt-1.5 text-sm text-muted">
+        <p className="page-kicker">Operations</p>
+        <h1 className="page-title">Logs</h1>
+        <p className="page-description">
           Sync activity is the record of every Drive permission change. Webhook events are the raw
           Paystack payloads, kept for debugging and deduplication.
         </p>
@@ -45,8 +46,8 @@ export default async function AdminLogsPage({
 
       {tab === 'sync' ? (
         <div className="card overflow-x-auto">
-          <table className="w-full min-w-[720px] text-sm">
-            <thead className="border-b border-line text-left text-xs uppercase tracking-wide text-muted">
+          <table className="data-table w-full min-w-[720px] text-sm">
+            <thead className="border-b border-line">
               <tr>
                 <th className="px-4 py-3 font-medium">When</th>
                 <th className="px-4 py-3 font-medium">Trigger</th>
@@ -134,8 +135,8 @@ function TabLink({ href, active, label }: { href: string; active: boolean; label
   return (
     <a
       href={href}
-      className={`rounded-lg px-3 py-1.5 text-sm ${
-        active ? 'bg-ink text-white' : 'border border-line text-muted hover:text-ink'
+      className={`rounded-xl px-3.5 py-2 text-sm font-medium transition ${
+        active ? 'bg-ink text-white shadow-sm' : 'border border-line bg-white/70 text-muted hover:bg-white hover:text-ink'
       }`}
     >
       {label}

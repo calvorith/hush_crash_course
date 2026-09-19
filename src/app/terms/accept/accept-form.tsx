@@ -32,17 +32,17 @@ export function AcceptForm({ next, version }: { next: string; version: string })
   }
 
   return (
-    <div className="mt-6">
+    <div className="quiet-surface mt-6 p-5 sm:p-6">
       {error && (
         <div className="mb-4">
           <Alert tone="error">{error}</Alert>
         </div>
       )}
 
-      <label className="flex cursor-pointer items-start gap-3 text-sm">
+      <label className="flex cursor-pointer items-start gap-3 text-sm leading-6">
         <input
           type="checkbox"
-          className="mt-0.5 shrink-0"
+          className="mt-1 h-4 w-4 shrink-0 rounded border-line accent-brand"
           checked={agreed}
           onChange={(e) => setAgreed(e.target.checked)}
         />

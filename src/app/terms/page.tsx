@@ -21,13 +21,20 @@ export default async function TermsPage() {
     <div className="min-h-screen">
       <SiteHeader signedIn={!!session} isAdmin={session?.profile.is_admin} />
 
-      <main className="mx-auto max-w-3xl px-4 py-10 sm:px-5 sm:py-14">
-        <h1 className="text-xl font-semibold sm:text-2xl">Terms of use</h1>
-        <p className="mt-1.5 text-sm text-muted">Version {CURRENT_TERMS_VERSION}</p>
-
-        <div className="mt-8">
-          <TermsBody />
+      <main className="page-shell max-w-3xl">
+        <p className="page-kicker">The fine print, made readable</p>
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <h1 className="page-title font-display text-3xl sm:text-4xl">Terms of use</h1>
+          <span className="badge bg-brand-soft text-brand">Version {CURRENT_TERMS_VERSION}</span>
         </div>
+        <p className="page-description">
+          The straightforward rules for using Hush Crash Course and protecting the material you
+          receive.
+        </p>
+
+        <article className="card mt-8 p-5 sm:p-8">
+          <TermsBody />
+        </article>
 
         <p className="mt-10 text-sm text-muted">
           Questions about any of this?{' '}

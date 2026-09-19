@@ -37,40 +37,40 @@ export default async function ReceiptsPage({
   return (
     <div className="min-h-screen">
       <SiteHeader signedIn isAdmin={profile.is_admin} />
-      <main className="mx-auto max-w-4xl px-4 py-8 sm:px-5 sm:py-10">
+      <main className="page-shell max-w-4xl">
         <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
           <div>
-            <p className="text-sm text-muted">
+            <p className="page-kicker">
               <Link href="/dashboard" className="hover:text-ink hover:underline">
                 Dashboard
               </Link>{' '}
               / Receipts
             </p>
-            <h1 className="mt-2 text-xl font-semibold sm:text-2xl">Payment receipts</h1>
-            <p className="mt-1.5 text-sm text-muted">
+            <h1 className="page-title font-display text-3xl sm:text-4xl">Payment receipts</h1>
+            <p className="page-description">
               Proof of successful payments processed by Paystack.
             </p>
           </div>
-          <span className="text-sm text-muted">{total} receipt(s)</span>
+          <span className="badge bg-brand-soft text-brand">{total} receipt(s)</span>
         </div>
 
         {receipts.length === 0 ? (
           <EmptyState title="No receipts yet" hint="Successful payments will appear here." />
         ) : (
-          <div className="card divide-y divide-line">
+          <div className="card divide-y divide-line overflow-hidden">
             {receipts.map((receipt) => (
               <Link
                 key={receipt.id}
                 href={`/receipts/${receipt.id}`}
-                className="flex flex-wrap items-center justify-between gap-3 px-5 py-4 hover:bg-gray-50"
+                className="group flex flex-wrap items-center justify-between gap-3 px-5 py-4 transition hover:bg-brand/[0.025]"
               >
                 <div>
-                  <p className="text-sm font-medium">{receipt.product_name}</p>
+                  <p className="text-sm font-semibold transition group-hover:text-brand">{receipt.product_name}</p>
                   <p className="mt-0.5 text-xs text-muted">
                     Paid {formatDate(receipt.paid_at)} · {receipt.paystack_reference}
                   </p>
                 </div>
-                <span className="font-medium text-brand">
+                <span className="rounded-full bg-brand-soft px-3 py-1.5 text-sm font-semibold text-brand">
                   {formatNaira(receipt.amount_kobo / 100)}
                 </span>
               </Link>

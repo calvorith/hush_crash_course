@@ -100,12 +100,18 @@ export default async function DashboardPage({
     <div className="min-h-screen">
       <SiteHeader signedIn isAdmin={profile.is_admin} />
 
-      <main className="mx-auto max-w-4xl space-y-8 px-4 py-8 sm:space-y-10 sm:px-5 sm:py-10">
-        <div>
-          <h1 className="text-xl font-semibold sm:text-2xl">
-            {profile.full_name ? `Hi ${profile.full_name.split(' ')[0]}` : 'Your dashboard'}
-          </h1>
-          <p className="mt-1.5 text-sm text-muted">{user.email}</p>
+      <main className="page-shell max-w-4xl space-y-9 sm:space-y-11">
+        <div className="flex items-center gap-4">
+          <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-brand text-lg font-semibold text-white shadow-button">
+            {(profile.full_name ?? user.email ?? 'H').charAt(0).toUpperCase()}
+          </span>
+          <div>
+            <p className="page-kicker">Learning dashboard</p>
+            <h1 className="mt-1 text-2xl font-semibold tracking-tight sm:text-3xl">
+              {profile.full_name ? `Hi ${profile.full_name.split(' ')[0]}` : 'Your dashboard'}
+            </h1>
+            <p className="mt-1 text-sm text-muted">{user.email}</p>
+          </div>
         </div>
 
         {query.checkout === 'complete' && (
@@ -124,7 +130,15 @@ export default async function DashboardPage({
 
         {/* ------------------------------------------------ active subscriptions */}
         <section>
-          <h2 className="mb-4 text-base font-semibold sm:text-lg">Your subscriptions</h2>
+          <div className="mb-4 flex items-end justify-between gap-3">
+            <div>
+              <p className="page-kicker">Current access</p>
+              <h2 className="section-heading mt-1">Your subscriptions</h2>
+            </div>
+            {current.length > 0 && (
+              <span className="text-xs font-medium text-muted">{current.length} active</span>
+            )}
+          </div>
 
           {current.length === 0 ? (
             <EmptyState
@@ -146,7 +160,8 @@ export default async function DashboardPage({
                   }));
 
                 return (
-                  <div key={sub.id} className="card p-4 sm:p-5">
+                  <div key={sub.id} className="card card-hover relative overflow-hidden p-4 sm:p-5">
+                    <span className="absolute inset-y-0 left-0 w-1 bg-brand/70" aria-hidden />
                     <div className="flex flex-wrap items-start justify-between gap-3">
                       <div>
                         <div className="flex items-center gap-2.5">
@@ -213,8 +228,11 @@ export default async function DashboardPage({
 
         {receipts.length > 0 && (
           <section>
-            <div className="mb-4 flex items-center justify-between gap-3">
-              <h2 className="text-base font-semibold sm:text-lg">Payment receipts</h2>
+            <div className="mb-4 flex items-end justify-between gap-3">
+              <div>
+                <p className="page-kicker">Billing</p>
+                <h2 className="mt-1 section-heading">Recent receipts</h2>
+              </div>
               <Link href="/receipts" className="text-sm text-brand hover:underline">
                 View all
               </Link>
@@ -224,7 +242,7 @@ export default async function DashboardPage({
                 <Link
                   key={receipt.id}
                   href={`/receipts/${receipt.id}`}
-                  className="flex flex-wrap items-center justify-between gap-2 px-5 py-3.5 hover:bg-gray-50"
+                  className="flex flex-wrap items-center justify-between gap-2 px-5 py-4 transition-colors hover:bg-brand/[0.025]"
                 >
                   <div>
                     <p className="text-sm font-medium">{receipt.product_name}</p>
@@ -242,12 +260,14 @@ export default async function DashboardPage({
         )}
 
         {/* ------------------------------------------------------ google email */}
-        <section className="card p-4 sm:p-5">
-          <h2 className="text-base font-semibold sm:text-lg">Where your folders go</h2>
+        <section className="quiet-surface relative overflow-hidden p-5 sm:p-6">
+          <span className="absolute right-5 top-5 flex h-9 w-9 items-center justify-center rounded-xl bg-brand-soft text-brand" aria-hidden>G</span>
+          <p className="page-kicker">Delivery account</p>
+          <h2 className="mt-1 section-heading">Where your folders go</h2>
           <p className="mt-1 text-sm text-muted">
             Course folders are shared with the Google account you signed in with.
           </p>
-          <p className="mt-3 font-medium">{profile.google_email ?? user.email}</p>
+          <p className="mt-4 inline-flex rounded-lg border border-line bg-white px-3 py-2 text-sm font-semibold shadow-sm">{profile.google_email ?? user.email}</p>
           <p className="mt-3 text-xs leading-relaxed text-muted">
             Need your resources on a different Google account? Contact support and we&apos;ll
             move your existing subscription safely.
@@ -265,7 +285,8 @@ export default async function DashboardPage({
         {/* ----------------------------------------------------------- history */}
         {history.length > 0 && (
           <section>
-            <h2 className="mb-4 text-base font-semibold sm:text-lg">History</h2>
+            <p className="page-kicker">Past access</p>
+            <h2 className="mb-4 mt-1 section-heading">History</h2>
             <div className="card divide-y divide-line">
               {history.map((sub) => (
                 <div key={sub.id} className="flex flex-wrap items-center justify-between gap-2 px-5 py-3.5">

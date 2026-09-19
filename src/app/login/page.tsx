@@ -7,45 +7,51 @@ export const metadata = { title: 'Sign in — Hush Crash Course' };
 
 export default function LoginPage() {
   return (
-    <div className="mx-auto flex min-h-screen max-w-md flex-col justify-center px-4 py-10 sm:px-5 sm:py-12">
-      {/* Larger than the header — there is room here. The name is set as text
-          rather than relying on the lockup's own lettering, which stays
-          legible at any size. */}
-      <Link href="/" className="mb-8 flex items-center gap-3">
-        <Image
-          src="/mark.png"
-          alt=""
-          width={512}
-          height={512}
-          priority
-          className="h-12 w-12 object-contain sm:h-14 sm:w-14"
-        />
-        <span className="text-base font-semibold tracking-tight sm:text-lg">
-          Hush Crash Course
-        </span>
-      </Link>
+    <div className="relative flex min-h-screen items-center justify-center overflow-hidden px-4 py-10 sm:px-5">
+      <div aria-hidden className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-brand/30 to-transparent" />
+      <div className="w-full max-w-md">
+        <Link href="/" className="group mx-auto mb-7 flex w-fit items-center gap-3 rounded-2xl">
+          <span className="flex h-12 w-12 items-center justify-center rounded-2xl border border-line/80 bg-white shadow-panel transition group-hover:-translate-y-0.5 group-hover:shadow-lift">
+            <Image
+              src="/mark.png"
+              alt=""
+              width={512}
+              height={512}
+              priority
+              className="h-9 w-9 object-contain"
+            />
+          </span>
+          <span className="text-base font-semibold tracking-tight">Hush Crash Course</span>
+        </Link>
 
-      <h1 className="text-xl font-semibold sm:text-2xl">Sign in with Google</h1>
-      <p className="mt-2 text-sm leading-relaxed text-muted">
-        Your course folders are shared straight to the Google account you sign in with — so
-        pick the account you actually read Drive on.
-      </p>
+        <main className="card p-6 sm:p-8">
+          <p className="page-kicker">Welcome</p>
+          <h1 className="mt-2 font-display text-3xl font-semibold tracking-tight sm:text-4xl">
+            Pick up where you left off.
+          </h1>
+          <p className="mt-3 text-sm leading-6 text-muted">
+            Sign in with the Google account where you want your course folders shared.
+          </p>
 
-      <Suspense fallback={<div className="mt-8 h-12" />}>
-        <GoogleSignInButton />
-      </Suspense>
+          <Suspense fallback={<div className="mt-8 h-12" />}>
+            <GoogleSignInButton />
+          </Suspense>
 
-      <p className="mt-8 text-xs leading-relaxed text-muted">
-        New here? Signing in with Google creates your account automatically. We only ask Google
-        for your name and email address — never access to your Drive, Gmail or contacts.
-      </p>
-      <p className="mt-3 text-xs leading-relaxed text-muted">
-        You will be asked to accept our{' '}
-        <Link href="/terms" className="font-medium text-brand hover:underline">
-          terms of use
-        </Link>{' '}
-        the first time you sign in.
-      </p>
+          <div className="divider-label mt-7">Private by default</div>
+          <p className="mt-4 text-xs leading-5 text-muted">
+            New here? Your account is created automatically. We only receive your name and email —
+            never access to your Drive, Gmail, contacts, or password.
+          </p>
+        </main>
+
+        <p className="mt-5 text-center text-xs leading-5 text-muted">
+          By continuing, you&apos;ll be asked to accept our{' '}
+          <Link href="/terms" className="font-semibold text-brand hover:underline">
+            terms of use
+          </Link>
+          .
+        </p>
+      </div>
     </div>
   );
 }

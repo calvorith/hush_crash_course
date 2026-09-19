@@ -98,7 +98,7 @@ export function CheckoutProgress({
   ];
 
   return (
-    <section className="card border-brand/20 bg-brand-soft/40 p-4 sm:p-5" aria-live="polite">
+    <section className="card overflow-hidden border-brand/20 bg-gradient-to-r from-brand-soft/70 to-white p-4 sm:p-5" aria-live="polite">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <p className="text-sm font-semibold text-brand-dark">

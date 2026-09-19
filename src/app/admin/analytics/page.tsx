@@ -55,19 +55,20 @@ export default async function AdminAnalyticsPage({
     <div className="space-y-7">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-xl font-semibold sm:text-2xl">Funnel analytics</h1>
-          <p className="mt-1.5 max-w-2xl text-sm text-muted">
+          <p className="page-kicker">Growth</p>
+          <h1 className="page-title">Funnel analytics</h1>
+          <p className="page-description">
             First-party counts only. No advertising tracker, IP address, or user-agent fingerprint
             is stored.
           </p>
         </div>
-        <nav className="flex gap-1 rounded-lg border border-line bg-white p-1" aria-label="Analytics period">
+        <nav className="flex gap-1 rounded-xl border border-line bg-white p-1 shadow-sm" aria-label="Analytics period">
           {[7, 30, 90].map((option) => (
             <Link
               key={option}
               href={`/admin/analytics?days=${option}`}
-              className={`rounded-md px-3 py-1.5 text-sm ${
-                days === option ? 'bg-brand text-white' : 'text-muted hover:text-ink'
+              className={`rounded-lg px-3 py-1.5 text-sm font-medium transition ${
+                days === option ? 'bg-brand text-white shadow-sm' : 'text-muted hover:bg-canvas hover:text-ink'
               }`}
             >
               {option} days

@@ -172,8 +172,11 @@ export function ProductManager({
       )}
 
       {(creating || editingId) && (
-        <form onSubmit={save} className="card space-y-4 p-5">
-          <h2 className="font-semibold">{editingId ? 'Edit product' : 'New product'}</h2>
+        <form onSubmit={save} className="card space-y-5 p-5 sm:p-6">
+          <div>
+            <p className="page-kicker">Product setup</p>
+            <h2 className="section-heading mt-1">{editingId ? 'Edit product' : 'New product'}</h2>
+          </div>
 
           <div className="grid gap-4 sm:grid-cols-2">
             <Field label="Name">
@@ -282,7 +285,7 @@ export function ProductManager({
               label="This bundle replaces"
               hint="Students subscribed to any of these get a warning to cancel it before paying for this bundle — there is no proration, so without it they pay twice."
             >
-              <div className="grid gap-1.5 rounded-lg border border-line p-3 sm:grid-cols-2">
+              <div className="quiet-surface grid gap-2 p-3 sm:grid-cols-2">
                 {otherSolos.map((solo) => (
                   <label key={solo.id} className="flex items-center gap-2 text-sm">
                     <input
@@ -324,13 +327,13 @@ export function ProductManager({
         </form>
       )}
 
-      <div className="card divide-y divide-line">
+      <div className="card divide-y divide-line overflow-hidden">
         {initialProducts.map((product) => {
           const ready = !!product.paystack_plan_code && product.drive_folder_ids.length > 0;
           const count = subscriberCounts[product.id] ?? 0;
 
           return (
-            <div key={product.id} className="flex flex-wrap items-start justify-between gap-3 px-5 py-4">
+            <div key={product.id} className="flex flex-wrap items-start justify-between gap-3 px-5 py-4 transition hover:bg-brand/[0.025]">
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="font-medium">{product.name}</span>

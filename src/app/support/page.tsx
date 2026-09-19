@@ -17,22 +17,32 @@ export default async function SupportPage() {
     <div className="min-h-screen">
       <SiteHeader signedIn={!!session} isAdmin={session?.profile.is_admin} />
 
-      <main className="mx-auto max-w-2xl px-4 py-10 sm:px-5 sm:py-14">
-        <p className="text-xs font-medium uppercase tracking-wide text-brand">Support</p>
-        <h1 className="mt-2 text-2xl font-semibold sm:text-3xl">How can we help?</h1>
-        <p className="mt-3 leading-relaxed text-muted">
+      <main className="page-shell max-w-3xl">
+        <p className="page-kicker">Support</p>
+        <h1 className="page-title font-display text-3xl sm:text-4xl">How can we help?</h1>
+        <p className="page-description">
           For payment, subscription, or Drive-access problems, send us the details below and
           we&apos;ll investigate without asking for your password or card number.
         </p>
 
-        <section className="card mt-8 p-5 sm:p-6">
-          <h2 className="font-semibold">Email support</h2>
+        <section className="card card-hover mt-8 overflow-hidden p-5 sm:p-7">
+          <div className="flex items-start gap-4">
+            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-brand-soft text-lg text-brand" aria-hidden>
+              @
+            </span>
+            <div>
+              <h2 className="section-heading">Email support</h2>
+              <p className="mt-1 text-sm leading-6 text-muted">
+                Tell us what happened and include enough detail for us to trace the issue.
+              </p>
+            </div>
+          </div>
           {mailto ? (
             <>
-              <a href={mailto} className="mt-3 inline-block text-lg font-medium text-brand hover:underline">
+              <a href={mailto} className="mt-6 inline-block font-semibold text-brand hover:underline">
                 {supportEmail}
               </a>
-              <p className="mt-2 text-sm text-muted">
+              <p className="mt-2 max-w-xl text-sm leading-6 text-muted">
                 Include your login email, course name, payment reference if relevant, and a short
                 description of what happened.
               </p>
@@ -47,12 +57,21 @@ export default async function SupportPage() {
           )}
         </section>
 
-        <div className="mt-8 rounded-xl bg-gray-50 p-5 text-sm text-muted">
-          <p className="font-medium text-ink">Please never send:</p>
-          <ul className="mt-2 list-disc space-y-1 pl-5">
-            <li>your password or Google sign-in code;</li>
-            <li>your full card number, PIN, or CVV; or</li>
-            <li>a service-account key or any application secret.</li>
+        <div className="quiet-surface mt-6 p-5 text-sm text-muted sm:p-6">
+          <p className="font-semibold text-ink">Keep your account safe</p>
+          <ul className="mt-3 grid gap-3 sm:grid-cols-3">
+            <li className="flex gap-2">
+              <span className="font-semibold text-brand" aria-hidden>×</span>
+              <span>Your password or Google sign-in code</span>
+            </li>
+            <li className="flex gap-2">
+              <span className="font-semibold text-brand" aria-hidden>×</span>
+              <span>Your full card number, PIN, or CVV</span>
+            </li>
+            <li className="flex gap-2">
+              <span className="font-semibold text-brand" aria-hidden>×</span>
+              <span>A service-account key or application secret</span>
+            </li>
           </ul>
         </div>
 

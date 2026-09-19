@@ -32,7 +32,7 @@ export default async function ReceiptPage({ params }: { params: Promise<{ id: st
         <SiteHeader signedIn isAdmin={profile.is_admin} />
       </div>
 
-      <main className="mx-auto max-w-3xl px-4 py-8 sm:px-5 sm:py-10 print:max-w-none print:p-0">
+      <main className="page-shell max-w-3xl print:max-w-none print:p-0">
         <div className="mb-5 flex flex-wrap items-center justify-between gap-3 print:hidden">
           <Link href="/receipts" className="text-sm text-brand hover:underline">
             ← All receipts
@@ -40,16 +40,17 @@ export default async function ReceiptPage({ params }: { params: Promise<{ id: st
           <PrintReceiptButton />
         </div>
 
-        <article className="card p-6 sm:p-9 print:border-0 print:shadow-none">
+        <article className="card relative overflow-hidden p-6 sm:p-9 print:border-0 print:shadow-none">
+          <div aria-hidden className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-brand via-accent to-brand-light" />
           <div className="flex flex-wrap items-start justify-between gap-6 border-b border-line pb-7">
             <div>
-              <p className="text-sm font-semibold text-brand">Hush Crash Course</p>
-              <h1 className="mt-1 text-2xl font-semibold">Payment receipt</h1>
+              <p className="page-kicker">Hush Crash Course</p>
+              <h1 className="mt-2 font-display text-3xl font-semibold">Payment receipt</h1>
               <p className="mt-1 text-sm text-muted">Receipt {displayNumber}</p>
             </div>
             <div className="text-left sm:text-right">
-              <p className="text-xs uppercase tracking-wide text-muted">Amount paid</p>
-              <p className="mt-1 text-2xl font-semibold">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted">Amount paid</p>
+              <p className="mt-1 font-display text-3xl font-semibold text-brand">
                 {formatNaira(receipt.amount_kobo / 100)}
               </p>
               <p className="text-xs text-muted">{receipt.currency}</p>
@@ -98,8 +99,8 @@ export default async function ReceiptPage({ params }: { params: Promise<{ id: st
 
 function ReceiptField({ label, value, mono = false }: { label: string; value: string; mono?: boolean }) {
   return (
-    <div>
-      <dt className="text-xs uppercase tracking-wide text-muted">{label}</dt>
+    <div className="quiet-surface p-3.5">
+      <dt className="text-[10px] font-semibold uppercase tracking-[0.12em] text-muted">{label}</dt>
       <dd className={`mt-1 text-sm ${mono ? 'break-all font-mono' : 'font-medium'}`}>{value}</dd>
     </div>
   );

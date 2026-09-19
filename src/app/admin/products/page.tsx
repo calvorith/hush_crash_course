@@ -23,8 +23,9 @@ export default async function AdminProductsPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-xl font-semibold sm:text-2xl">Products</h1>
-        <p className="mt-1.5 text-sm text-muted">
+        <p className="page-kicker">Catalogue</p>
+        <h1 className="page-title">Products</h1>
+        <p className="page-description">
           A product needs a Paystack plan code and at least one Drive folder ID before it can be
           sold. Price changes here do not change existing Paystack plans — update the plan amount
           in Paystack too.
