@@ -4,6 +4,7 @@ Hush Crash Course is a subscription platform for medical-school crash-course
 resources stored in Google Drive. Students subscribe to an MB-level bundle or an
 individual specialty, and the application automatically grants and revokes Google
 Drive viewer access as their subscription changes.
+glory!
 
 ## Contents
 
