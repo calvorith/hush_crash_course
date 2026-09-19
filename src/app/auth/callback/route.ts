@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
+import { supabaseAdmin } from '@/lib/supabase/admin';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -44,7 +45,7 @@ export async function GET(request: Request) {
     );
   }
 
-  const supabase = createSupabaseServerClient();
+  const supabase = await createSupabaseServerClient();
   const { error } = await supabase.auth.exchangeCodeForSession(code);
 
   if (error) {
@@ -52,6 +53,21 @@ export async function GET(request: Request) {
     return NextResponse.redirect(
       `${origin}/login?error=${encodeURIComponent('Could not complete sign-in. Please try again.')}`,
     );
+  }
+
+  // Keep the admin-search mirror in sync only from the verified Auth user.
+  // Failure here should not turn a successful sign-in into a lockout.
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (user?.email) {
+    const { error: profileError } = await supabaseAdmin()
+      .from('profiles')
+      .update({ login_email: user.email })
+      .eq('id', user.id);
+    if (profileError) {
+      console.error('[auth/callback] could not sync login email:', profileError.message);
+    }
   }
 
   return NextResponse.redirect(`${origin}${next}`);

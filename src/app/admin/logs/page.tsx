@@ -8,11 +8,12 @@ export const metadata = { title: 'Logs — Admin' };
 export default async function AdminLogsPage({
   searchParams,
 }: {
-  searchParams: { tab?: string; failed?: string };
+  searchParams: Promise<{ tab?: string; failed?: string }>;
 }) {
   const db = supabaseAdmin();
-  const tab = searchParams.tab === 'webhooks' ? 'webhooks' : 'sync';
-  const failedOnly = searchParams.failed === '1';
+  const query = await searchParams;
+  const tab = query.tab === 'webhooks' ? 'webhooks' : 'sync';
+  const failedOnly = query.failed === '1';
 
   let syncQuery = db
     .from('sync_logs')

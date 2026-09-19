@@ -52,7 +52,7 @@ export function SubscribeSection({
       return;
     }
 
-    window.location.href = body.authorizationUrl;
+    window.location.assign(body.authorizationUrl);
   }
 
   if (available.length === 0) {
@@ -71,7 +71,9 @@ export function SubscribeSection({
 
       {!hasGoogleEmail && (
         <div className="mb-4">
-          <Alert tone="warning">Set your Drive access email above before subscribing.</Alert>
+          <Alert tone="warning">
+            Contact support to verify your Drive delivery account before subscribing.
+          </Alert>
         </div>
       )}
 

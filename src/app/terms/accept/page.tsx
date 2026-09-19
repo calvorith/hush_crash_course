@@ -17,14 +17,15 @@ export const metadata = { title: 'Before you continue — Hush Crash Course' };
 export default async function AcceptTermsPage({
   searchParams,
 }: {
-  searchParams: { next?: string };
+  searchParams: Promise<{ next?: string }>;
 }) {
+  const query = await searchParams;
   const session = await getSession();
   if (!session) redirect('/login?next=/terms/accept');
 
   // Already agreed to this version — nothing to ask.
   if (!needsTermsAcceptance(session.profile)) {
-    redirect(safeNext(searchParams.next));
+    redirect(safeNext(query.next));
   }
 
   const isUpdate = !!session.profile.terms_accepted_at;
@@ -44,7 +45,7 @@ export default async function AcceptTermsPage({
         <TermsBody />
       </div>
 
-      <AcceptForm next={safeNext(searchParams.next)} version={CURRENT_TERMS_VERSION} />
+      <AcceptForm next={safeNext(query.next)} version={CURRENT_TERMS_VERSION} />
     </div>
   );
 }

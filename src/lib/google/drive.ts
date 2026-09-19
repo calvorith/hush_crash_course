@@ -1,5 +1,4 @@
 import { google, type drive_v3 } from 'googleapis';
-import { JWT } from 'google-auth-library';
 import { env } from '@/lib/env';
 
 /**
@@ -48,7 +47,7 @@ export function driveClient(): drive_v3.Drive {
   if (cachedDrive) return cachedDrive;
 
   const { client_email, private_key } = serviceAccountCredentials();
-  const auth = new JWT({ email: client_email, key: private_key, scopes: SCOPES });
+  const auth = new google.auth.JWT({ email: client_email, key: private_key, scopes: SCOPES });
 
   cachedDrive = google.drive({ version: 'v3', auth });
   return cachedDrive;

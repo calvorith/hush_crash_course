@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
+import Link from 'next/link';
 
 export function CancelButton({
   subscriptionId,
@@ -14,7 +15,6 @@ export function CancelButton({
   const [confirming, setConfirming] = useState(false);
   const [working, setWorking] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
-  const [manageUrl, setManageUrl] = useState<string | null>(null);
 
   async function cancel() {
     setWorking(true);
@@ -24,12 +24,6 @@ export function CancelButton({
     const body = await res.json().catch(() => ({}));
 
     setWorking(false);
-
-    if (body.manageUrl) {
-      setManageUrl(body.manageUrl);
-      setMessage(body.message ?? body.error ?? 'Finish cancelling on Paystack.');
-      return;
-    }
 
     if (!res.ok) {
       setMessage(body.error ?? 'Could not cancel. Please try again.');
@@ -45,16 +39,9 @@ export function CancelButton({
     return (
       <div className="text-right text-sm">
         <p className="text-muted">{message}</p>
-        {manageUrl && (
-          <a
-            href={manageUrl}
-            target="_blank"
-            rel="noreferrer"
-            className="font-medium text-brand hover:underline"
-          >
-            Open Paystack ↗
-          </a>
-        )}
+        <Link href="/support" className="font-medium text-brand hover:underline">
+          Contact support
+        </Link>
       </div>
     );
   }

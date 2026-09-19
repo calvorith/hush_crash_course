@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { createSupabaseBrowserClient } from '@/lib/supabase/client';
 import { Alert } from '@/components/ui';
+import { trackBrowserFunnelEvent } from '@/components/funnel-tracker';
 
 export function GoogleSignInButton() {
   const searchParams = useSearchParams();
@@ -20,6 +21,7 @@ export function GoogleSignInButton() {
   async function signIn() {
     setSubmitting(true);
     setError(null);
+    trackBrowserFunnelEvent('sign_in_started');
 
     const supabase = createSupabaseBrowserClient();
     const { error: oauthError } = await supabase.auth.signInWithOAuth({

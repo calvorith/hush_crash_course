@@ -3,12 +3,13 @@ import { createSupabaseServerClient } from '@/lib/supabase/server';
 import { getSession } from '@/lib/auth/guards';
 import { formatNaira } from '@/lib/format';
 import { SiteHeader } from '@/components/ui';
+import { FunnelViewTracker } from '@/components/funnel-tracker';
 import type { Product } from '@/lib/db/types';
 
 export const dynamic = 'force-dynamic';
 
 export default async function LandingPage() {
-  const supabase = createSupabaseServerClient();
+  const supabase = await createSupabaseServerClient();
   const session = await getSession();
 
   const { data } = await supabase
@@ -85,6 +86,7 @@ export default async function LandingPage() {
 
       {/* ------------------------------------------------------------- pricing */}
       <section id="pricing" className="mx-auto max-w-6xl px-4 py-12 sm:px-5 sm:py-16">
+        <FunnelViewTracker eventName="pricing_viewed" />
         {/*
           Each group renders only if it has something in it. A heading with no
           cards under it reads as a loading failure rather than an empty
@@ -173,7 +175,7 @@ export default async function LandingPage() {
               },
               {
                 q: 'What happens if my card fails?',
-                a: 'You keep access for three more days while you sort it out. We email you as soon as a renewal fails.',
+                a: 'You keep access for three more days while you replace the card securely from your dashboard.',
               },
               {
                 q: 'What if I cancel?',
@@ -216,6 +218,10 @@ export default async function LandingPage() {
           <p className="flex flex-wrap items-center gap-x-3 gap-y-1">
             <Link href="/terms" className="hover:text-ink">
               Terms of use
+            </Link>
+            <span aria-hidden>·</span>
+            <Link href="/support" className="hover:text-ink">
+              Support
             </Link>
             <span aria-hidden>·</span>
             <span>Payments secured by Paystack</span>

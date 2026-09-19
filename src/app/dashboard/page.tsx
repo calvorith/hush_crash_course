@@ -5,8 +5,18 @@ import { formatNaira } from '@/lib/format';
 import { isEntitled } from '@/lib/access/sync';
 import { SubscribeSection } from './subscribe-section';
 import { CancelButton } from './cancel-button';
+import { CheckoutProgress } from './checkout-progress';
+import { UpdatePaymentMethodButton } from './update-payment-method-button';
 import { folderUrl } from '@/lib/format';
-import type { AccessGrant, Product, SubscriptionWithProduct } from '@/lib/db/types';
+import { GRACE_PERIOD_DAYS } from '@/lib/env';
+import Link from 'next/link';
+import type {
+  AccessGrant,
+  CheckoutAttempt,
+  Product,
+  PaymentReceipt,
+  SubscriptionWithProduct,
+} from '@/lib/db/types';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Dashboard — Hush Crash Course' };
@@ -14,12 +24,23 @@ export const metadata = { title: 'Dashboard — Hush Crash Course' };
 export default async function DashboardPage({
   searchParams,
 }: {
-  searchParams: { checkout?: string; product?: string };
+  searchParams: Promise<{
+    checkout?: string;
+    product?: string;
+    reference?: string;
+    trxref?: string;
+  }>;
 }) {
+  const query = await searchParams;
   const { user, profile } = await requireUser();
-  const supabase = createSupabaseServerClient();
+  const supabase = await createSupabaseServerClient();
 
-  const [{ data: subsData }, { data: productsData }, { data: grantsData }] = await Promise.all([
+  const [
+    { data: subsData },
+    { data: productsData },
+    { data: grantsData },
+    { data: receiptsData },
+  ] = await Promise.all([
     supabase
       .from('subscriptions')
       .select('*, product:products(id, name, slug, type, price_ngn, drive_folder_ids, contents)')
@@ -27,15 +48,49 @@ export default async function DashboardPage({
       .order('created_at', { ascending: false }),
     supabase.from('products').select('*').eq('active', true).order('sort_order'),
     supabase.from('access_grants').select('*').eq('user_id', user.id).is('revoked_at', null),
+    supabase
+      .from('payment_receipts')
+      .select('*')
+      .eq('user_id', user.id)
+      .order('paid_at', { ascending: false })
+      .limit(3),
   ]);
 
   const subscriptions = (subsData ?? []) as SubscriptionWithProduct[];
   const products = (productsData ?? []) as Product[];
   const grants = (grantsData ?? []) as AccessGrant[];
+  const receipts = (receiptsData ?? []) as PaymentReceipt[];
 
-  const live = subscriptions.filter((s) => s.status === 'active' || s.status === 'past_due');
-  const history = subscriptions.filter((s) => s.status === 'cancelled' || s.status === 'expired');
-  const ownedProductIds = new Set(live.map((s) => s.product_id));
+  const returnedReference = query.reference ?? query.trxref ?? null;
+  let checkoutAttempt: Pick<
+    CheckoutAttempt,
+    'reference' | 'status' | 'payment_confirmed_at' | 'access_ready_at'
+  > | null = null;
+
+  if (query.checkout === 'complete') {
+    let checkoutQuery = supabase
+      .from('checkout_attempts')
+      .select('reference,status,payment_confirmed_at,access_ready_at')
+      .eq('user_id', user.id);
+
+    checkoutQuery = returnedReference
+      ? checkoutQuery.eq('reference', returnedReference)
+      : checkoutQuery.order('created_at', { ascending: false }).limit(1);
+
+    const { data } = await checkoutQuery.maybeSingle<
+      Pick<
+        CheckoutAttempt,
+        'reference' | 'status' | 'payment_confirmed_at' | 'access_ready_at'
+      >
+    >();
+    checkoutAttempt = data;
+  }
+
+  // A cancelled plan remains current through the period already paid for.
+  // Grouping by actual entitlement avoids calling that access "history" early.
+  const current = subscriptions.filter((s) => isEntitled(s));
+  const history = subscriptions.filter((s) => !isEntitled(s));
+  const ownedProductIds = new Set(current.map((s) => s.product_id));
 
   // Folders the user actually holds a Drive permission on right now, mapped to
   // the folder's real Drive name (captured when access was granted).
@@ -53,16 +108,17 @@ export default async function DashboardPage({
           <p className="mt-1.5 text-sm text-muted">{user.email}</p>
         </div>
 
-        {searchParams.checkout === 'complete' && (
-          <Alert tone="success">
-            Payment received. Your Drive access is being set up now — refresh in a few seconds if
-            your folders aren&apos;t listed yet.
-          </Alert>
+        {query.checkout === 'complete' && (
+          <CheckoutProgress
+            reference={checkoutAttempt?.reference ?? returnedReference}
+            initialAttempt={checkoutAttempt}
+          />
         )}
 
         {!profile.google_email && (
           <Alert tone="warning">
-            Add the Google account that should receive Drive access before subscribing.
+            We could not verify which Google account should receive Drive access. Contact support
+            before subscribing so we can correct it safely.
           </Alert>
         )}
 
@@ -70,14 +126,14 @@ export default async function DashboardPage({
         <section>
           <h2 className="mb-4 text-base font-semibold sm:text-lg">Your subscriptions</h2>
 
-          {live.length === 0 ? (
+          {current.length === 0 ? (
             <EmptyState
               title="No active subscriptions"
               hint="Pick a bundle or a single specialty below to get started."
             />
           ) : (
             <div className="space-y-4">
-              {live.map((sub) => {
+              {current.map((sub) => {
                 // Label each link with the folder's actual Drive name rather
                 // than the product's marketing copy. With nested folders a
                 // bundle has one folder id but many `contents` entries, so
@@ -99,20 +155,24 @@ export default async function DashboardPage({
                         </div>
                         <p className="mt-1 text-sm text-muted">
                           {formatNaira(sub.product.price_ngn)}/month ·{' '}
-                          {sub.status === 'past_due'
-                            ? `Payment failed — access ends soon unless you renew`
-                            : `Next billing ${formatDate(sub.current_period_end)}`}
+                          {billingSummary(sub)}
                         </p>
                       </div>
-                      <CancelButton subscriptionId={sub.id} productName={sub.product.name} />
+                      {sub.status !== 'cancelled' && (
+                        <CancelButton subscriptionId={sub.id} productName={sub.product.name} />
+                      )}
                     </div>
 
                     {sub.status === 'past_due' && (
                       <div className="mt-4">
                         <Alert tone="warning">
-                          We couldn&apos;t take your renewal payment. Access continues for a short
-                          grace period — retry the payment from your bank or card issuer, or
-                          resubscribe below.
+                          <p>
+                            We couldn&apos;t take your renewal payment. Access continues during the
+                            grace period while you replace the card securely through Paystack.
+                          </p>
+                          <div className="mt-3">
+                            <UpdatePaymentMethodButton subscriptionId={sub.id} />
+                          </div>
                         </Alert>
                       </div>
                     )}
@@ -151,6 +211,36 @@ export default async function DashboardPage({
           )}
         </section>
 
+        {receipts.length > 0 && (
+          <section>
+            <div className="mb-4 flex items-center justify-between gap-3">
+              <h2 className="text-base font-semibold sm:text-lg">Payment receipts</h2>
+              <Link href="/receipts" className="text-sm text-brand hover:underline">
+                View all
+              </Link>
+            </div>
+            <div className="card divide-y divide-line">
+              {receipts.map((receipt) => (
+                <Link
+                  key={receipt.id}
+                  href={`/receipts/${receipt.id}`}
+                  className="flex flex-wrap items-center justify-between gap-2 px-5 py-3.5 hover:bg-gray-50"
+                >
+                  <div>
+                    <p className="text-sm font-medium">{receipt.product_name}</p>
+                    <p className="text-xs text-muted">
+                      Paid {formatDate(receipt.paid_at)} · {receipt.paystack_reference}
+                    </p>
+                  </div>
+                  <span className="text-sm font-medium text-brand">
+                    {formatNaira(receipt.amount_kobo / 100)}
+                  </span>
+                </Link>
+              ))}
+            </div>
+          </section>
+        )}
+
         {/* ------------------------------------------------------ google email */}
         <section className="card p-4 sm:p-5">
           <h2 className="text-base font-semibold sm:text-lg">Where your folders go</h2>
@@ -159,9 +249,8 @@ export default async function DashboardPage({
           </p>
           <p className="mt-3 font-medium">{profile.google_email ?? user.email}</p>
           <p className="mt-3 text-xs leading-relaxed text-muted">
-            Need your resources on a different Google account? Sign out and sign back in with
-            that account — or contact support and we&apos;ll move your existing subscription
-            across.
+            Need your resources on a different Google account? Contact support and we&apos;ll
+            move your existing subscription safely.
           </p>
         </section>
 
@@ -170,7 +259,7 @@ export default async function DashboardPage({
           products={products}
           ownedProductIds={[...ownedProductIds]}
           hasGoogleEmail={!!profile.google_email}
-          preselectSlug={searchParams.product ?? null}
+          preselectSlug={query.product ?? null}
         />
 
         {/* ----------------------------------------------------------- history */}
@@ -204,4 +293,22 @@ export default async function DashboardPage({
       </main>
     </div>
   );
+}
+
+function billingSummary(sub: SubscriptionWithProduct): string {
+  if (sub.status === 'past_due') {
+    if (!sub.past_due_since) return 'Payment failed · grace-period end is being confirmed';
+    const graceEnd = new Date(sub.past_due_since);
+    graceEnd.setUTCDate(graceEnd.getUTCDate() + GRACE_PERIOD_DAYS);
+    return `Payment failed ${formatDate(sub.past_due_since)} · access through ${formatDate(graceEnd.toISOString())}`;
+  }
+
+  if (sub.status === 'cancelled') {
+    const cancelled = sub.cancelled_at ? `Cancelled ${formatDate(sub.cancelled_at)} · ` : '';
+    return `${cancelled}no further charges · access through ${formatDate(sub.current_period_end)}`;
+  }
+
+  return sub.current_period_end
+    ? `Next renewal ${formatDate(sub.current_period_end)}`
+    : 'Renewal date is being confirmed';
 }

@@ -11,7 +11,7 @@ export interface SessionContext {
 
 /** Current user + profile, or null when signed out. */
 export async function getSession(): Promise<SessionContext | null> {
-  const supabase = createSupabaseServerClient();
+  const supabase = await createSupabaseServerClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();

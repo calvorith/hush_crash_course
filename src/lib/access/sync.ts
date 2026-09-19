@@ -106,7 +106,7 @@ async function computeDesiredState(
   userId: string,
 ): Promise<DesiredState> {
   const [{ data: profile }, { data: subs }, { data: adminGrants }] = await Promise.all([
-    db.from('profiles').select('google_email, full_name').eq('id', userId).maybeSingle(),
+    db.from('profiles').select('google_email, login_email, full_name').eq('id', userId).maybeSingle(),
     db
       .from('subscriptions')
       .select('*, product:products(id, name, drive_folder_ids)')
@@ -152,19 +152,10 @@ async function computeDesiredState(
     }
   }
 
-  // The login email lives in auth.users, not profiles.
-  let loginEmail: string | null = null;
-  try {
-    const { data } = await db.auth.admin.getUserById(userId);
-    loginEmail = data.user?.email ?? null;
-  } catch {
-    loginEmail = null;
-  }
-
   return {
     folders,
     googleEmail: profile?.google_email ?? null,
-    loginEmail,
+    loginEmail: profile?.login_email ?? null,
     fullName: profile?.full_name ?? null,
   };
 }

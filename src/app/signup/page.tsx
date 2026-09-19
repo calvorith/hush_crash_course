@@ -5,13 +5,14 @@ import { redirect } from 'next/navigation';
  * creates the account. This route exists so old links and bookmarks still land
  * somewhere sensible, carrying any chosen product through.
  */
-export default function SignupPage({
+export default async function SignupPage({
   searchParams,
 }: {
-  searchParams: { product?: string };
+  searchParams: Promise<{ product?: string }>;
 }) {
-  const query = searchParams.product
-    ? `?product=${encodeURIComponent(searchParams.product)}`
+  const params = await searchParams;
+  const query = params.product
+    ? `?product=${encodeURIComponent(params.product)}`
     : '';
   redirect(`/login${query}`);
 }

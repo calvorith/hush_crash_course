@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import type { User } from '@supabase/supabase-js';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 import type { Profile } from '@/lib/db/types';
+import { needsTermsAcceptance } from '@/lib/terms';
 
 type Authorized = { user: User; profile: Profile };
 type Denied = { response: NextResponse };
@@ -11,7 +12,7 @@ type Denied = { response: NextResponse };
  * instead of redirecting. Call sites narrow with `'response' in result`.
  */
 export async function requireUserApi(): Promise<Authorized | Denied> {
-  const supabase = createSupabaseServerClient();
+  const supabase = await createSupabaseServerClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();
@@ -33,8 +34,25 @@ export async function requireUserApi(): Promise<Authorized | Denied> {
   return { user, profile: profile as Profile };
 }
 
-export async function requireAdminApi(): Promise<Authorized | Denied> {
+/** Require a signed-in user who accepted the terms currently in force. */
+export async function requireAcceptedUserApi(): Promise<Authorized | Denied> {
   const result = await requireUserApi();
+  if ('response' in result) return result;
+
+  if (needsTermsAcceptance(result.profile)) {
+    return {
+      response: NextResponse.json(
+        { error: 'Accept the current terms before continuing.', termsUrl: '/terms/accept' },
+        { status: 403 },
+      ),
+    };
+  }
+
+  return result;
+}
+
+export async function requireAdminApi(): Promise<Authorized | Denied> {
+  const result = await requireAcceptedUserApi();
   if ('response' in result) return result;
 
   if (!result.profile.is_admin) {

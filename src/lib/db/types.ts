@@ -5,6 +5,8 @@ export type GrantSource = 'subscription' | 'admin';
 export interface Profile {
   id: string;
   full_name: string | null;
+  /** Searchable server-maintained mirror of auth.users.email. */
+  login_email: string | null;
   google_email: string | null;
   is_admin: boolean;
   /** When the user accepted the terms; null until they have. */
@@ -91,7 +93,48 @@ export interface WebhookEvent {
   payload: unknown;
   processed_at: string | null;
   error: string | null;
+  attempt_count: number;
+  last_attempt_at: string | null;
+  next_attempt_at: string | null;
+  processing_started_at: string | null;
   received_at: string;
+}
+
+export type CheckoutAttemptStatus = 'pending' | 'completed' | 'failed' | 'expired';
+
+export interface CheckoutAttempt {
+  id: string;
+  user_id: string;
+  product_id: string;
+  reference: string;
+  amount_kobo: number;
+  plan_code: string;
+  authorization_url: string | null;
+  status: CheckoutAttemptStatus;
+  expires_at: string;
+  completed_at: string | null;
+  payment_confirmed_at: string | null;
+  access_ready_at: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface PaymentReceipt {
+  id: string;
+  user_id: string;
+  product_id: string;
+  product_name: string;
+  subscription_id: string | null;
+  paystack_reference: string;
+  paystack_transaction_id: string | null;
+  paystack_receipt_number: string | null;
+  amount_kobo: number;
+  currency: string;
+  channel: string | null;
+  paid_at: string;
+  service_period_start: string | null;
+  service_period_end: string | null;
+  created_at: string;
 }
 
 export interface SyncLog {

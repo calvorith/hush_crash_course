@@ -12,8 +12,8 @@ type CookieToSet = { name: string; value: string; options: CookieOptions };
  * Request-scoped Supabase client that reads the user's session from cookies.
  * Subject to RLS — this is what Server Components and Server Actions use.
  */
-export function createSupabaseServerClient() {
-  const cookieStore = cookies();
+export async function createSupabaseServerClient() {
+  const cookieStore = await cookies();
 
   return createServerClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,

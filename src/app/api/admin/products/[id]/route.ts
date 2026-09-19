@@ -5,7 +5,8 @@ import { productSchema } from '@/lib/validation/product';
 
 export const runtime = 'nodejs';
 
-export async function PATCH(request: Request, { params }: { params: { id: string } }) {
+export async function PATCH(request: Request, { params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
   const session = await requireAdminApi();
   if ('response' in session) return session.response;
 
@@ -20,7 +21,7 @@ export async function PATCH(request: Request, { params }: { params: { id: string
   const { data, error } = await supabaseAdmin()
     .from('products')
     .update(parsed.data)
-    .eq('id', params.id)
+    .eq('id', id)
     .select()
     .single();
 
@@ -43,7 +44,8 @@ export async function PATCH(request: Request, { params }: { params: { id: string
  * Deactivating hides it from the landing page and blocks new checkouts while
  * leaving existing subscribers untouched.
  */
-export async function DELETE(_request: Request, { params }: { params: { id: string } }) {
+export async function DELETE(_request: Request, { params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
   const session = await requireAdminApi();
   if ('response' in session) return session.response;
 
@@ -52,10 +54,10 @@ export async function DELETE(_request: Request, { params }: { params: { id: stri
   const { count } = await db
     .from('subscriptions')
     .select('id', { count: 'exact', head: true })
-    .eq('product_id', params.id)
+    .eq('product_id', id)
     .in('status', ['active', 'past_due']);
 
-  const { error } = await db.from('products').update({ active: false }).eq('id', params.id);
+  const { error } = await db.from('products').update({ active: false }).eq('id', id);
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
 
   return NextResponse.json({

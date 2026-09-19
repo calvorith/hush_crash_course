@@ -38,8 +38,8 @@ export const env = {
   get emailFrom() {
     return process.env.EMAIL_FROM ?? 'Hush Crash Course <onboarding@resend.dev>';
   },
-  get adminEmail() {
-    return process.env.ADMIN_EMAIL ?? '';
+  get supportEmail() {
+    return process.env.SUPPORT_EMAIL ?? '';
   },
   /**
    * Public base URL, used for Paystack callbacks and links in emails.
@@ -76,3 +76,49 @@ export const env = {
 
 /** Days of continued access after a failed renewal before revocation. */
 export const GRACE_PERIOD_DAYS = 3;
+
+/** Validate deployment invariants that individual lazy getters cannot express. */
+export function productionEnvironmentErrors(
+  values: Readonly<Record<string, string | undefined>> = process.env,
+): string[] {
+  const errors: string[] = [];
+  const requiredNames = [
+    'NEXT_PUBLIC_SUPABASE_URL',
+    'NEXT_PUBLIC_SUPABASE_ANON_KEY',
+    'SUPABASE_SERVICE_ROLE_KEY',
+    'PAYSTACK_SECRET_KEY',
+    'GOOGLE_SERVICE_ACCOUNT_JSON',
+    'SUPPORT_EMAIL',
+    'NEXT_PUBLIC_SITE_URL',
+    'CRON_SECRET',
+  ] as const;
+
+  for (const name of requiredNames) {
+    if (!values[name]?.trim()) errors.push(`${name} is required`);
+  }
+
+  const siteUrl = values.NEXT_PUBLIC_SITE_URL ?? '';
+  if (siteUrl && !/^https:\/\//i.test(siteUrl)) {
+    errors.push('NEXT_PUBLIC_SITE_URL must use HTTPS in production');
+  }
+  if (values.PAYSTACK_SECRET_KEY && !values.PAYSTACK_SECRET_KEY.startsWith('sk_live_')) {
+    errors.push('PAYSTACK_SECRET_KEY must be a live key in production');
+  }
+  if ((values.CRON_SECRET?.length ?? 0) < 32) {
+    errors.push('CRON_SECRET must be at least 32 characters');
+  }
+  if (values.SUPPORT_EMAIL && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(values.SUPPORT_EMAIL)) {
+    errors.push('SUPPORT_EMAIL must be a valid email address');
+  }
+
+  return errors;
+}
+
+export function assertProductionEnvironment(
+  values: Readonly<Record<string, string | undefined>> = process.env,
+): void {
+  const errors = productionEnvironmentErrors(values);
+  if (errors.length > 0) {
+    throw new Error(`Invalid production environment:\n- ${errors.join('\n- ')}`);
+  }
+}

@@ -84,7 +84,7 @@ export async function sendAccessGrantedEmail(params: {
        ${folderList(params.folders)}
        <p style="font-size:14px;color:#5b6b7c">Sign in to Google with
        <strong>${escapeHtml(params.googleEmail)}</strong> — the links won't open from a different
-       account. You can change that address any time from your dashboard.</p>`,
+       account. Contact support if access needs to move to another Google account.</p>`,
     ),
   );
 }

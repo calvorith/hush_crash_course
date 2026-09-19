@@ -47,6 +47,7 @@ export async function initializeTransaction(params: {
   email: string;
   amountKobo: number;
   planCode: string;
+  reference: string;
   callbackUrl: string;
   metadata: Record<string, unknown>;
 }): Promise<InitializeTransactionResult> {
@@ -56,6 +57,7 @@ export async function initializeTransaction(params: {
       email: params.email,
       amount: params.amountKobo,
       plan: params.planCode,
+      reference: params.reference,
       currency: 'NGN',
       callback_url: params.callbackUrl,
       metadata: params.metadata,
@@ -88,10 +90,10 @@ export async function disableSubscription(code: string, emailToken: string): Pro
 }
 
 /**
- * Generate a one-off link the customer can use to manage/cancel the
- * subscription on Paystack's hosted page.
+ * Generate a one-off Paystack-hosted link for replacing the card attached to
+ * a subscription. The secret key never reaches the browser.
  */
-export async function generateManageLink(code: string): Promise<string> {
+export async function generateUpdatePaymentMethodLink(code: string): Promise<string> {
   const data = await paystackFetch<{ link: string }>(
     `/subscription/${encodeURIComponent(code)}/manage/link`,
     { method: 'GET' },
@@ -128,6 +130,11 @@ export interface PaystackWebhookEvent {
     next_payment_date?: string | null;
     paid_at?: string | null;
     amount?: number;
+    currency?: string;
+    channel?: string;
+    receipt_number?: string | null;
+    period_start?: string | null;
+    period_end?: string | null;
     customer?: { customer_code?: string; email?: string };
     plan?: { plan_code?: string; name?: string };
     // Present on invoice.* events
@@ -135,6 +142,16 @@ export interface PaystackWebhookEvent {
       subscription_code?: string;
       next_payment_date?: string | null;
       status?: string;
+    };
+    transaction?: {
+      id?: number;
+      reference?: string;
+      status?: string;
+      amount?: number;
+      currency?: string;
+      channel?: string;
+      paid_at?: string | null;
+      receipt_number?: string | null;
     };
     metadata?: Record<string, unknown> | string | null;
     [key: string]: unknown;
@@ -145,19 +162,26 @@ export interface PaystackWebhookEvent {
  * Stable idempotency key for an event.
  *
  * Paystack does not send a dedicated event id header, so we derive one from the
- * event type plus the most specific identifier in the payload, falling back to
- * a hash of the whole body. Replays therefore collide on the unique index in
- * `webhook_events` and are skipped.
+ * event type, the most specific identifier in the payload, and a body hash.
+ * Exact replays collide, while a legitimate state change for the same object
+ * still gets processed.
  */
 export function paystackEventKey(event: PaystackWebhookEvent, rawBody: string): string {
   const d = event.data ?? {};
+  const fingerprint = createHmac('sha256', 'paystack-event')
+    .update(rawBody)
+    .digest('hex')
+    .slice(0, 32);
   const identifier =
     d.reference ??
     (d.id != null ? String(d.id) : undefined) ??
     d.subscription_code ??
-    createHmac('sha256', 'paystack-event').update(rawBody).digest('hex').slice(0, 32);
+    'payload';
 
-  return `${event.event}:${identifier}`;
+  // The body fingerprint matters for mutable events such as invoice.update:
+  // the same invoice id can legitimately arrive first as pending and later as
+  // successful. Exact redeliveries still collide, while state transitions do not.
+  return `${event.event}:${identifier}:${fingerprint}`;
 }
 
 /** Paystack sometimes delivers metadata as a JSON string. */

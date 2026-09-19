@@ -8,5 +8,6 @@ build/
 *.tsbuildinfo
 next-env.d.ts
 .vercel
+supabase/.temp/
 .DS_Store
 service-account*.json

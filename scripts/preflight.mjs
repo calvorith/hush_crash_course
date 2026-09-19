@@ -11,6 +11,42 @@ const G = '\x1b[32m', R = '\x1b[31m', Y = '\x1b[33m', D = '\x1b[2m', B = '\x1b[1
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
+const production = process.argv.includes('--production');
+
+if (production) {
+  const required = [
+    'NEXT_PUBLIC_SUPABASE_URL',
+    'NEXT_PUBLIC_SUPABASE_ANON_KEY',
+    'SUPABASE_SERVICE_ROLE_KEY',
+    'PAYSTACK_SECRET_KEY',
+    'GOOGLE_SERVICE_ACCOUNT_JSON',
+    'SUPPORT_EMAIL',
+    'NEXT_PUBLIC_SITE_URL',
+    'CRON_SECRET',
+  ];
+  const errors = required
+    .filter((name) => !process.env[name]?.trim())
+    .map((name) => `${name} is required`);
+
+  if (process.env.NEXT_PUBLIC_SITE_URL && !/^https:\/\//i.test(process.env.NEXT_PUBLIC_SITE_URL)) {
+    errors.push('NEXT_PUBLIC_SITE_URL must use HTTPS');
+  }
+  if (process.env.PAYSTACK_SECRET_KEY && !process.env.PAYSTACK_SECRET_KEY.startsWith('sk_live_')) {
+    errors.push('PAYSTACK_SECRET_KEY must be a live key');
+  }
+  if ((process.env.CRON_SECRET?.length ?? 0) < 32) {
+    errors.push('CRON_SECRET must be at least 32 characters');
+  }
+  if (process.env.SUPPORT_EMAIL && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(process.env.SUPPORT_EMAIL)) {
+    errors.push('SUPPORT_EMAIL must be a valid email address');
+  }
+
+  if (errors.length > 0) {
+    console.log(`${R}Production environment is invalid:${X}`);
+    for (const error of errors) console.log(`  ${R}-${X} ${error}`);
+    process.exit(1);
+  }
+}
 
 if (!url || !key) {
   console.log(`${R}Missing Supabase env vars. Pass --env-file=.env.local${X}`);
@@ -21,7 +57,16 @@ const db = createClient(url, key, { auth: { persistSession: false } });
 
 console.log(`\n${B}Tables${X}`);
 let missing = 0;
-for (const t of ['profiles', 'products', 'subscriptions', 'access_grants', 'webhook_events', 'sync_logs']) {
+for (const t of [
+  'profiles',
+  'terms_acceptances',
+  'products',
+  'subscriptions',
+  'access_grants',
+  'webhook_events',
+  'checkout_attempts',
+  'sync_logs',
+]) {
   const { error, count } = await db.from(t).select('*', { count: 'exact', head: true });
   if (error) {
     missing += 1;

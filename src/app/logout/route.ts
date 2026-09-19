@@ -26,7 +26,7 @@ type CookieToSet = { name: string; value: string; options: CookieOptions };
  */
 export async function POST(request: Request) {
   const response = NextResponse.redirect(new URL('/', request.url), { status: 303 });
-  const cookieStore = cookies();
+  const cookieStore = await cookies();
 
   const supabase = createServerClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,

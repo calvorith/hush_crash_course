@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { requireUserApi } from '@/lib/auth/api';
 import { supabaseAdmin } from '@/lib/supabase/admin';
-import { disableSubscription, generateManageLink } from '@/lib/paystack/client';
+import { disableSubscription } from '@/lib/paystack/client';
 import { errorMessage } from '@/lib/google/drive';
 import type { Subscription } from '@/lib/db/types';
 
@@ -13,7 +13,8 @@ export const runtime = 'nodejs';
  * Access is deliberately NOT revoked here — the student paid through
  * `current_period_end`, and the reconcile job removes access after that date.
  */
-export async function POST(_request: Request, { params }: { params: { id: string } }) {
+export async function POST(_request: Request, { params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
   const session = await requireUserApi();
   if ('response' in session) return session.response;
   const { user } = session;
@@ -23,7 +24,7 @@ export async function POST(_request: Request, { params }: { params: { id: string
   const { data: sub } = await db
     .from('subscriptions')
     .select('*')
-    .eq('id', params.id)
+    .eq('id', id)
     .eq('user_id', user.id) // ownership check
     .maybeSingle<Subscription>();
 
@@ -35,31 +36,25 @@ export async function POST(_request: Request, { params }: { params: { id: string
     return NextResponse.json({ error: 'That subscription is already cancelled.' }, { status: 409 });
   }
 
-  // Tell Paystack to stop renewing. Needs the code and its email token; if we
-  // are missing either, hand the user Paystack's own management page.
+  // Tell Paystack to stop renewing. The hosted manage link only updates cards;
+  // it is not a reliable cancellation fallback.
   if (sub.paystack_subscription_code && sub.paystack_email_token) {
     try {
       await disableSubscription(sub.paystack_subscription_code, sub.paystack_email_token);
     } catch (error) {
       console.error('[cancel] Paystack disable failed:', errorMessage(error));
-      const link = await generateManageLink(sub.paystack_subscription_code).catch(() => null);
       return NextResponse.json(
         {
-          error: 'We could not cancel this automatically.',
-          manageUrl: link,
+          error: 'We could not cancel this automatically. Please contact support.',
         },
         { status: 502 },
       );
     }
   } else if (sub.paystack_subscription_code) {
-    const link = await generateManageLink(sub.paystack_subscription_code).catch(() => null);
-    if (link) {
-      return NextResponse.json({
-        ok: false,
-        manageUrl: link,
-        message: 'Finish cancelling on the Paystack page — we will pick up the change automatically.',
-      });
-    }
+    return NextResponse.json(
+      { error: 'This subscription needs support to cancel safely.' },
+      { status: 409 },
+    );
   }
 
   const { error } = await db

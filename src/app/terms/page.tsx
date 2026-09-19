@@ -31,7 +31,7 @@ export default async function TermsPage() {
 
         <p className="mt-10 text-sm text-muted">
           Questions about any of this?{' '}
-          <Link href="/" className="font-medium text-brand hover:underline">
+          <Link href="/support" className="font-medium text-brand hover:underline">
             Get in touch
           </Link>{' '}
           before you subscribe.
@@ -40,4 +40,3 @@ export default async function TermsPage() {
     </div>
   );
 }
-
